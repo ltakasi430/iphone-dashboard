@@ -132,7 +132,10 @@
   #wp-next { position:fixed; right:0.6vw; bottom:0.4vh; z-index:5; width:6.5vh; height:6.5vh; padding:0; background:transparent; border:none; cursor:pointer; display:none; -webkit-tap-highlight-color:transparent; }
   /* 壁紙の残り時間バー (画面下端の極細ライン。切替までの割合が伸びる) */
   #wp-progress { position:fixed; left:0; right:0; bottom:0; height:.55vh; z-index:6; background:rgba(148,197,214,.14); display:none; }
-  #wp-progress i { display:block; height:100%; width:0%; background:linear-gradient(90deg,#1899b2,#41d9ee); box-shadow:0 0 10px rgba(65,217,238,.55); border-radius:0 .3vh .3vh 0; transition:width 1s linear; }
+  #wp-progress i { position:relative; display:block; height:100%; width:0%; background:linear-gradient(90deg,#1899b2,#41d9ee); box-shadow:0 0 8px rgba(65,217,238,.35); border-radius:0 .3vh .3vh 0; transition:width 1s linear; }
+  /* 現在地点の光点 (先端で明滅する) */
+  #wp-progress i::after { content:""; position:absolute; right:-.45vh; top:50%; width:.9vh; height:.9vh; margin-top:-.45vh; border-radius:50%; background:#eafcff; animation:wptip 2.2s ease-in-out infinite; }
+  @keyframes wptip { 0%,100% { box-shadow:0 0 10px 2px rgba(65,217,238,.75), 0 0 22px 6px rgba(65,217,238,.30); } 50% { box-shadow:0 0 16px 5px rgba(65,217,238,.95), 0 0 34px 12px rgba(65,217,238,.45); } }
   #wp-next::before { content:""; display:block; width:2.1vh; height:2.1vh; margin:auto; border:1px solid rgba(65,217,238,.45); background:rgba(65,217,238,.10); transform:rotate(45deg); box-shadow:0 0 6px rgba(65,217,238,.25); }
 
   #footer {
