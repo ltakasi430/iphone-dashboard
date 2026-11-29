@@ -126,8 +126,8 @@
   #cal td.hol .dnum { color:#ff8f9e; }
 
   /* wallpaper 全面背景 (アプリが Drive / 端末内フォルダから配信する画像。無い環境では出ない) */
-  #bg { position:fixed; inset:0; z-index:0; overflow:hidden; }
-  #bg img { width:100%; height:100%; object-fit:cover; display:block; opacity:0; transition:opacity .8s; filter:brightness(.48); }
+  #bg { position:fixed; inset:0; z-index:0; overflow:hidden; transition:opacity .45s ease; }
+  #bg img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; opacity:0; transition:opacity 1.4s ease; filter:brightness(.48); }
   /* 次の壁紙へ (文字なし・右下の装飾ダイヤに偽装したボタン) */
   #wp-next { position:fixed; right:0.6vw; bottom:0.4vh; z-index:5; width:6.5vh; height:6.5vh; padding:0; background:transparent; border:none; cursor:pointer; display:none; -webkit-tap-highlight-color:transparent; }
   /* 壁紙の残り時間バー (画面下端の極細ライン。切替までの割合が伸びる) */
@@ -216,7 +216,7 @@
 </style>
 </head>
 <body>
-<div id="bg"><img id="bg-img" alt=""></div>
+<div id="bg"><img id="bg-img" alt=""><img id="bg-img2" alt=""></div>
 <div id="vignette"></div>
 <div id="nightdim"></div>
 <div id="alpha-toast"></div>
@@ -507,16 +507,26 @@
   var WP_BASE = "https://pocketdesk.local/wallpaper/";
   var WP_PERIOD_MS = 5 * 60 * 1000;
   var wpList = [], wpIdx = 0, wpOff = false, wpShownAt = 0;
-  function wpApply(){ $("bg-img").style.opacity = wpOff ? "0" : "1"; }
+  var wpFrontId = "bg-img", wpBackId = "bg-img2";
+  function wpApply(){ $("bg").style.opacity = wpOff ? "0" : "1"; }
+  /* 2枚の画像を重ね、新しい方を上にしてフェードさせる (クロスフェード) */
+  function wpSwap(url){
+    var front = $(wpFrontId), back = $(wpBackId);
+    back.src = url;
+    back.style.zIndex = "2"; front.style.zIndex = "1";
+    back.style.opacity = "1";
+    var covered = front, coveredId = wpFrontId;
+    wpFrontId = wpBackId; wpBackId = coveredId;
+    setTimeout(function(){ if (wpBackId === coveredId) covered.style.opacity = "0"; }, 1600);
+  }
   function wpShow(i){
     if (!wpList.length) return;
     wpIdx = ((i % wpList.length) + wpList.length) % wpList.length;
     var url = WP_BASE + encodeURIComponent(wpList[wpIdx]);
-    var img = $("bg-img");
-    if (img.getAttribute("src") === url){ wpApply(); return; }
+    if ($(wpFrontId).getAttribute("src") === url){ wpApply(); return; }
     /* 先に読み込んでから差し替える (Drive 取得時は数秒かかるので空白を作らない) */
     var pre = new Image();
-    pre.onload = function(){ img.src = url; wpShownAt = Date.now(); wpApply(); };
+    pre.onload = function(){ wpSwap(url); wpShownAt = Date.now(); wpApply(); };
     pre.src = url;
   }
   /* 壁紙が表示されている間だけ、下端バーで切替までの進み具合を見せる */
