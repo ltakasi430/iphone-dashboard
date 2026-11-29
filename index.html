@@ -130,6 +130,9 @@
   #bg img { width:100%; height:100%; object-fit:cover; display:block; opacity:0; transition:opacity .8s; filter:brightness(.48); }
   /* 次の壁紙へ (文字なし・右下の装飾ダイヤに偽装したボタン) */
   #wp-next { position:fixed; right:0.6vw; bottom:0.4vh; z-index:5; width:6.5vh; height:6.5vh; padding:0; background:transparent; border:none; cursor:pointer; display:none; -webkit-tap-highlight-color:transparent; }
+  /* 壁紙の残り時間バー (画面下端の極細ライン。切替までの割合が伸びる) */
+  #wp-progress { position:fixed; left:0; right:0; bottom:0; height:.55vh; z-index:6; background:rgba(148,197,214,.14); display:none; }
+  #wp-progress i { display:block; height:100%; width:0%; background:linear-gradient(90deg,#1899b2,#41d9ee); box-shadow:0 0 10px rgba(65,217,238,.55); border-radius:0 .3vh .3vh 0; transition:width 1s linear; }
   #wp-next::before { content:""; display:block; width:2.1vh; height:2.1vh; margin:auto; border:1px solid rgba(65,217,238,.45); background:rgba(65,217,238,.10); transform:rotate(45deg); box-shadow:0 0 6px rgba(65,217,238,.25); }
 
   #footer {
@@ -276,6 +279,7 @@
   </div>
 </div>
 <button id="wp-next" aria-label="次の壁紙"></button>
+<div id="wp-progress"><i id="wp-progress-fill"></i></div>
 
 <div id="fx-sheet" role="dialog" aria-label="表示エフェクト設定">
   <div class="fx-title">表示エフェクト</div>
@@ -498,7 +502,8 @@
 
   /* ---------- wallpaper (Android アプリが端末内フォルダの画像を配信する) ---------- */
   var WP_BASE = "https://pocketdesk.local/wallpaper/";
-  var wpList = [], wpIdx = 0, wpOff = false;
+  var WP_PERIOD_MS = 5 * 60 * 1000;
+  var wpList = [], wpIdx = 0, wpOff = false, wpShownAt = 0;
   function wpApply(){ $("bg-img").style.opacity = wpOff ? "0" : "1"; }
   function wpShow(i){
     if (!wpList.length) return;
@@ -508,8 +513,17 @@
     if (img.getAttribute("src") === url){ wpApply(); return; }
     /* 先に読み込んでから差し替える (Drive 取得時は数秒かかるので空白を作らない) */
     var pre = new Image();
-    pre.onload = function(){ img.src = url; wpApply(); };
+    pre.onload = function(){ img.src = url; wpShownAt = Date.now(); wpApply(); };
     pre.src = url;
+  }
+  /* 壁紙が表示されている間だけ、下端バーで切替までの進み具合を見せる */
+  function wpProgressTick(){
+    var bar = $("wp-progress");
+    if (wpList.length < 2 || wpOff || !wpShownAt){ bar.style.display = "none"; return; }
+    bar.style.display = "block";
+    var pct = (Date.now() - wpShownAt) / (WP_PERIOD_MS / 100);
+    if (pct < 0) pct = 0; if (pct > 100) pct = 100;
+    $("wp-progress-fill").style.width = pct.toFixed(1) + "%";
   }
   function initWallpaper(){
     fetch(WP_BASE + "list.json").then(function(r){ if (!r.ok) throw new Error("no wp"); return r.json(); })
@@ -615,7 +629,7 @@
   var wpTimer = null;
   function wpRestartTimer(){
     if (wpTimer) clearInterval(wpTimer);
-    wpTimer = setInterval(function(){ if (wpList.length > 1) wpShow(wpIdx + 1); }, 5 * 60 * 1000);
+    wpTimer = setInterval(function(){ if (wpList.length > 1) wpShow(wpIdx + 1); }, WP_PERIOD_MS);
   }
   wpRestartTimer();
   $("wp-next").addEventListener("click", function(){
@@ -632,6 +646,7 @@
   setInterval(fetchWeather, 15 * 60 * 1000);
   setInterval(fetchMonitor, 5 * 60 * 1000);
   setInterval(pixelShift, 60 * 1000);
+  setInterval(wpProgressTick, 1000);
 })();
 </script>
 </body>
