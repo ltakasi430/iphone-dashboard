@@ -510,7 +510,7 @@
   /* ---------- wallpaper (Android アプリが端末内フォルダの画像を配信する) ---------- */
   var WP_BASE = "https://pocketdesk.local/wallpaper/";
   var WP_PERIOD_MS = 5 * 60 * 1000;
-  var wpList = [], wpIdx = 0, wpOff = false, wpShownAt = 0, wpCycle = 0;
+  var wpList = [], wpIdx = 0, wpOff = false, wpShownAt = 0, wpCycle = -1;
   var wpFrontId = "bg-img", wpBackId = "bg-img2";
   function wpApply(){ $("bg").style.opacity = wpOff ? "0" : "1"; }
   /* 2枚の画像を重ね、新しい方を上にしてフェードさせる (クロスフェード) */
