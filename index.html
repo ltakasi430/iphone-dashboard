@@ -136,6 +136,10 @@
   /* 現在地点の光点 (先端で明滅する) */
   #wp-progress i::after { content:""; position:absolute; right:-.55vh; top:50%; width:1.1vh; height:1.1vh; margin-top:-.55vh; border-radius:50%; background:#fff; animation:wptip 2.2s ease-in-out infinite; }
   @keyframes wptip { 0%,100% { box-shadow:0 0 12px 3px rgba(190,245,255,.95), 0 0 26px 10px rgba(65,217,238,.55), 0 0 52px 22px rgba(65,217,238,.28); } 50% { box-shadow:0 0 18px 6px rgba(210,250,255,1), 0 0 38px 16px rgba(65,217,238,.75), 0 0 76px 34px rgba(65,217,238,.40); } }
+  /* 2周目は白寄りのバー (壁紙が切り替わるたびに通常色と交互) */
+  #wp-progress.alt i { background:linear-gradient(90deg,#8fe9f8,#ffffff); box-shadow:0 0 8px rgba(190,240,255,.45); }
+  #wp-progress.alt i::after { animation-name:wptipalt; }
+  @keyframes wptipalt { 0%,100% { box-shadow:0 0 12px 3px rgba(255,255,255,.95), 0 0 26px 10px rgba(170,235,255,.55), 0 0 52px 22px rgba(170,235,255,.28); } 50% { box-shadow:0 0 18px 6px rgba(255,255,255,1), 0 0 38px 16px rgba(170,235,255,.75), 0 0 76px 34px rgba(170,235,255,.40); } }
   #wp-next::before { content:""; display:block; width:2.1vh; height:2.1vh; margin:auto; border:1px solid rgba(65,217,238,.45); background:rgba(65,217,238,.10); transform:rotate(45deg); box-shadow:0 0 6px rgba(65,217,238,.25); }
 
   #footer {
@@ -506,7 +510,7 @@
   /* ---------- wallpaper (Android アプリが端末内フォルダの画像を配信する) ---------- */
   var WP_BASE = "https://pocketdesk.local/wallpaper/";
   var WP_PERIOD_MS = 5 * 60 * 1000;
-  var wpList = [], wpIdx = 0, wpOff = false, wpShownAt = 0;
+  var wpList = [], wpIdx = 0, wpOff = false, wpShownAt = 0, wpCycle = 0;
   var wpFrontId = "bg-img", wpBackId = "bg-img2";
   function wpApply(){ $("bg").style.opacity = wpOff ? "0" : "1"; }
   /* 2枚の画像を重ね、新しい方を上にしてフェードさせる (クロスフェード) */
@@ -515,6 +519,7 @@
     back.src = url;
     back.style.zIndex = "2"; front.style.zIndex = "1";
     back.style.opacity = "1";
+    wpCycle++;
     var covered = front, coveredId = wpFrontId;
     wpFrontId = wpBackId; wpBackId = coveredId;
     setTimeout(function(){ if (wpBackId === coveredId) covered.style.opacity = "0"; }, 1600);
@@ -529,14 +534,27 @@
     pre.onload = function(){ wpSwap(url); wpShownAt = Date.now(); wpApply(); };
     pre.src = url;
   }
-  /* 壁紙が表示されている間だけ、下端バーで切替までの進み具合を見せる */
+  /* 壁紙が表示されている間だけ、下端バーで切替までの進み具合を見せる。
+     切替の瞬間はアニメーションなしで左端へ戻し (右端から滑り戻さない)、
+     バーの色は通常色と白寄りを1枚ごとに交互にする */
+  var wpBarCycleShown = -1;
   function wpProgressTick(){
-    var bar = $("wp-progress");
+    var bar = $("wp-progress"), fill = $("wp-progress-fill");
+    if (wpCycle !== wpBarCycleShown){
+      wpBarCycleShown = wpCycle;
+      bar.classList.toggle("alt", wpCycle % 2 === 1);
+      if (wpList.length > 1 && !wpOff && wpShownAt){
+        fill.style.transition = "none";
+        fill.style.width = "0%";
+        void fill.offsetWidth;
+        fill.style.transition = "";
+      }
+    }
     if (wpList.length < 2 || wpOff || !wpShownAt){ bar.style.display = "none"; return; }
     bar.style.display = "block";
     var pct = (Date.now() - wpShownAt) / (WP_PERIOD_MS / 100);
     if (pct < 0) pct = 0; if (pct > 100) pct = 100;
-    $("wp-progress-fill").style.width = pct.toFixed(1) + "%";
+    fill.style.width = pct.toFixed(1) + "%";
   }
   function initWallpaper(){
     fetch(WP_BASE + "list.json").then(function(r){ if (!r.ok) throw new Error("no wp"); return r.json(); })
