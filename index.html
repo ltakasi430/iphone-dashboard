@@ -141,6 +141,8 @@
   #wp-progress.alt i::after { animation-name:wptipalt; }
   @keyframes wptipalt { 0%,100% { box-shadow:0 0 12px 3px rgba(255,255,255,.95), 0 0 26px 10px rgba(170,235,255,.55), 0 0 52px 22px rgba(170,235,255,.28); } 50% { box-shadow:0 0 18px 6px rgba(255,255,255,1), 0 0 38px 16px rgba(170,235,255,.75), 0 0 76px 34px rgba(170,235,255,.40); } }
   #wp-next::before { content:""; display:block; width:2.1vh; height:2.1vh; margin:auto; border:1px solid rgba(65,217,238,.45); background:rgba(65,217,238,.10); transform:rotate(45deg); box-shadow:0 0 6px rgba(65,217,238,.25); }
+  /* 壁紙の取得に失敗している間はダイヤを琥珀色にして知らせる */
+  #wp-next.wp-err::before { border-color:rgba(238,176,65,.9); background:rgba(238,176,65,.30); box-shadow:0 0 6px rgba(238,176,65,.35); }
 
   #footer {
     margin-top:auto; display:flex; justify-content:space-between; align-items:baseline;
@@ -511,6 +513,10 @@
   var WP_BASE = "https://pocketdesk.local/wallpaper/";
   var WP_PERIOD_MS = 5 * 60 * 1000;
   var wpList = [], wpIdx = 0, wpOff = false, wpShownAt = 0, wpCycle = -1;
+  /* 取得失敗への耐性: 失敗した名前は1時間避け、成功した名前 (端末にキャッシュ済み) を覚えて最後の受け皿にする */
+  var wpReqSeq = 0, wpFailMap = {}, wpOkList = [];
+  var WP_FAIL_TTL = 60 * 60 * 1000;
+  try { wpOkList = JSON.parse(localStorage.getItem("wpOkList") || "[]") || []; } catch (e) { wpOkList = []; }
   var wpFrontId = "bg-img", wpBackId = "bg-img2";
   function wpApply(){ $("bg").style.opacity = wpOff ? "0" : "1"; }
   /* 2枚の画像を重ね、新しい方を上にしてフェードさせる (クロスフェード) */
@@ -524,14 +530,54 @@
     wpFrontId = wpBackId; wpBackId = coveredId;
     setTimeout(function(){ if (wpBackId === coveredId) covered.style.opacity = "0"; }, 1600);
   }
-  function wpShow(i){
+  function wpShow(i, tries, fb){
     if (!wpList.length) return;
-    wpIdx = ((i % wpList.length) + wpList.length) % wpList.length;
-    var url = WP_BASE + encodeURIComponent(wpList[wpIdx]);
+    tries = tries || 0;
+    var n = wpList.length, now = Date.now();
+    var idx = ((i % n) + n) % n;
+    if (!fb){
+      /* 失敗クールダウン中の候補を飛ばして、生きている候補から選ぶ */
+      for (var step = 0; step < n; step++){
+        var cand = (idx + step) % n;
+        var fa = wpFailMap[wpList[cand]];
+        if (!fa || now - fa > WP_FAIL_TTL){ idx = cand; break; }
+      }
+    }
+    wpIdx = idx;
+    var name = wpList[wpIdx];
+    var url = WP_BASE + encodeURIComponent(name);
     if ($(wpFrontId).getAttribute("src") === url){ wpApply(); return; }
-    /* 先に読み込んでから差し替える (Drive 取得時は数秒かかるので空白を作らない) */
+    /* 先に読み込んでから差し替える (Drive 取得時は数秒かかるので空白を作らない)。
+       失敗したら無言で止まらず、次の候補へ進む */
+    var seq = ++wpReqSeq;
     var pre = new Image();
-    pre.onload = function(){ wpSwap(url); wpShownAt = Date.now(); wpApply(); };
+    pre.onload = function(){
+      if (seq !== wpReqSeq) return;
+      delete wpFailMap[name];
+      $("wp-next").classList.remove("wp-err");
+      if (wpOkList.indexOf(name) < 0){
+        wpOkList.push(name);
+        if (wpOkList.length > 60) wpOkList.shift();
+        try { localStorage.setItem("wpOkList", JSON.stringify(wpOkList)); } catch (e) {}
+      }
+      wpSwap(url); wpShownAt = Date.now(); wpApply();
+    };
+    pre.onerror = function(){
+      if (seq !== wpReqSeq) return;
+      wpFailMap[name] = Date.now();
+      $("wp-next").classList.add("wp-err");
+      if (!fb && tries < Math.min(7, n - 1)){ wpShow(wpIdx + 1, tries + 1, false); return; }
+      if (!fb){
+        /* 連続失敗したら、読み込み成功実績のある (=端末に残っている) 画像へ逃がす */
+        for (var k = 0; k < wpOkList.length; k++){
+          var oi = wpList.indexOf(wpOkList[k]);
+          if (oi >= 0 && WP_BASE + encodeURIComponent(wpOkList[k]) !== $(wpFrontId).getAttribute("src")){
+            wpShow(oi, 99, true);
+            return;
+          }
+        }
+      }
+    };
     pre.src = url;
   }
   /* 壁紙が表示されている間だけ、下端バーで切替までの進み具合を見せる。
