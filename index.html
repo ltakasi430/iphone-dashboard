@@ -498,7 +498,7 @@
 
   /* ---------- wallpaper (Android アプリが端末内フォルダの画像を配信する) ---------- */
   var WP_BASE = "https://pocketdesk.local/wallpaper/";
-  var WP_PERIOD_MS = 5 * 60 * 1000;
+  var WP_PERIOD_MS = 60 * 1000; /* 端末内画像の切替だけになったので1分ごと (2026-12-01 本人指示) */
   var wpList = [], wpIdx = 0, wpOff = false, wpShownAt = 0, wpCycle = -1;
   /* 取得失敗への耐性: 失敗した名前は1時間避け、成功した名前 (端末にキャッシュ済み) を覚えて最後の受け皿にする */
   var wpReqSeq = 0, wpFailMap = {}, wpOkList = [];
