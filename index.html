@@ -132,14 +132,9 @@
   #wp-next { position:fixed; right:0.6vw; bottom:0.4vh; z-index:5; width:6.5vh; height:6.5vh; padding:0; background:transparent; border:none; cursor:pointer; display:none; -webkit-tap-highlight-color:transparent; }
   /* 壁紙の残り時間バー (画面下端の極細ライン。切替までの割合が伸びる) */
   #wp-progress { position:fixed; left:0; right:0; bottom:0; height:.55vh; z-index:6; background:rgba(148,197,214,.14); display:none; }
-  #wp-progress i { position:relative; display:block; height:100%; width:0%; background:linear-gradient(90deg,#1899b2,#41d9ee); box-shadow:0 0 8px rgba(65,217,238,.35); border-radius:0 .3vh .3vh 0; transition:width 1s linear; }
-  /* 現在地点の光点 (先端で明滅する) */
-  #wp-progress i::after { content:""; position:absolute; right:-.55vh; top:50%; width:1.1vh; height:1.1vh; margin-top:-.55vh; border-radius:50%; background:#fff; animation:wptip 2.2s ease-in-out infinite; }
-  @keyframes wptip { 0%,100% { box-shadow:0 0 12px 3px rgba(190,245,255,.95), 0 0 26px 10px rgba(65,217,238,.55), 0 0 52px 22px rgba(65,217,238,.28); } 50% { box-shadow:0 0 18px 6px rgba(210,250,255,1), 0 0 38px 16px rgba(65,217,238,.75), 0 0 76px 34px rgba(65,217,238,.40); } }
-  /* 2周目は白寄りのバー (壁紙が切り替わるたびに通常色と交互) */
-  #wp-progress.alt i { background:linear-gradient(90deg,#8fe9f8,#ffffff); box-shadow:0 0 8px rgba(190,240,255,.45); }
-  #wp-progress.alt i::after { animation-name:wptipalt; }
-  @keyframes wptipalt { 0%,100% { box-shadow:0 0 12px 3px rgba(255,255,255,.95), 0 0 26px 10px rgba(170,235,255,.55), 0 0 52px 22px rgba(170,235,255,.28); } 50% { box-shadow:0 0 18px 6px rgba(255,255,255,1), 0 0 38px 16px rgba(170,235,255,.75), 0 0 76px 34px rgba(170,235,255,.40); } }
+  #wp-progress i { position:relative; display:block; height:100%; width:0%; background:linear-gradient(90deg,#1899b2,#41d9ee); border-radius:0 .3vh .3vh 0; transition:width 1s linear; }
+  /* 2周目は白寄りのバー (壁紙が切り替わるたびに通常色と交互)。先端のグローは負荷軽減のため廃止 (2026-12-01 本人指示) */
+  #wp-progress.alt i { background:linear-gradient(90deg,#8fe9f8,#ffffff); }
   #wp-next::before { content:""; display:block; width:2.1vh; height:2.1vh; margin:auto; border:1px solid rgba(65,217,238,.45); background:rgba(65,217,238,.10); transform:rotate(45deg); box-shadow:0 0 6px rgba(65,217,238,.25); }
   /* 壁紙の取得に失敗している間はダイヤを琥珀色にして知らせる */
   #wp-next.wp-err::before { border-color:rgba(238,176,65,.9); background:rgba(238,176,65,.30); box-shadow:0 0 6px rgba(238,176,65,.35); }
@@ -163,13 +158,6 @@
   body.fx-vignette #bg img { filter:brightness(.62); }
   body.fx-vignette #clockbox { text-shadow:0 2px 12px rgba(0,0,0,.85), 0 0 26px rgba(0,0,0,.45); }
   body.fx-vignette #clock { text-shadow:0 2px 14px rgba(0,0,0,.82); }
-  /* すりガラス */
-  body.fx-glass .panel, body.fx-glass.fx-merge #aiwrap {
-    backdrop-filter:blur(9px) saturate(1.25);
-    -webkit-backdrop-filter:blur(9px) saturate(1.25);
-    border-color:rgba(100,220,255,.16);
-    border-top-color:rgba(255,255,255,.22);
-  }
   /* コロンをふわっと */
   body.fx-colon #clock .colon { transition:opacity .45s ease; }
   body.fx-colon #clock .colon.off { opacity:.3; }
@@ -292,7 +280,6 @@
 
 <div id="fx-sheet" role="dialog" aria-label="表示エフェクト設定">
   <div class="fx-title">表示エフェクト</div>
-  <button class="fx-row" type="button" data-fx="fx-glass">すりガラス<span class="fx-pill">ON</span></button>
   <button class="fx-row" type="button" data-fx="fx-vignette">ビネット＋時計の影<span class="fx-pill">ON</span></button>
   <button class="fx-row" type="button" data-fx="fx-colon">コロンをなめらか<span class="fx-pill">ON</span></button>
   <button class="fx-row" type="button" data-fx="fx-merge">AIパネルを1枚に統合<span class="fx-pill">ON</span></button>
@@ -660,9 +647,9 @@
 
   /* 表示エフェクトのON/OFF (Neon案の実験項目)。既定は全ON、設定は端末に保存。
      画面を長押しすると設定シートが開く */
-  var FXKEYS = ["fx-glass", "fx-vignette", "fx-colon", "fx-merge"];
-  /* 既定: すりガラスだけOFF (壁紙を曇らせないため本人が選択)。他はON */
-  var FXDEFAULT = { "fx-glass": false, "fx-vignette": true, "fx-colon": true, "fx-merge": true };
+  var FXKEYS = ["fx-vignette", "fx-colon", "fx-merge"];
+  /* 既定は全てON。すりガラスは本人の判断で機能ごと廃止 (2026-12-01) */
+  var FXDEFAULT = { "fx-vignette": true, "fx-colon": true, "fx-merge": true };
   var fxState = {};
   try { fxState = JSON.parse(localStorage.getItem("fxState") || "{}") || {}; } catch (e) { fxState = {}; }
   function fxOn(k){ return fxState[k] !== undefined ? !!fxState[k] : FXDEFAULT[k]; }
