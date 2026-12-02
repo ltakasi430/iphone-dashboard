@@ -45,7 +45,7 @@
   #battery #bstate { font-size:2.5vh; color:#8fd8e8; }
   #analog { width:19vh; height:19vh; flex:none; margin-top:.6vh; transform:translateX(1.5vw); }
   #analog .aface { fill:rgba(10,24,38,var(--panel-alpha)); stroke:rgba(65,217,238,.55); stroke-width:1.6; }
-  #analog .ahand { stroke-linecap:round; }
+  #analog .ahand { stroke-linecap:round; transform-box:view-box; transform-origin:50% 50%; }
   #analog .hh { stroke:#eefaff; stroke-width:4.4; }
   #analog .mh { stroke:#bfefff; stroke-width:3; }
   #analog .sh { stroke:#22d3ee; stroke-width:1.6; }
@@ -132,7 +132,7 @@
   #wp-next { position:fixed; right:0.6vw; bottom:0.4vh; z-index:5; width:6.5vh; height:6.5vh; padding:0; background:transparent; border:none; cursor:pointer; display:none; -webkit-tap-highlight-color:transparent; }
   /* 壁紙の残り時間バー (画面下端の極細ライン。切替までの割合が伸びる) */
   #wp-progress { position:fixed; left:0; right:0; bottom:0; height:.55vh; z-index:6; background:rgba(148,197,214,.14); display:none; }
-  #wp-progress i { position:relative; display:block; height:100%; width:0%; background:linear-gradient(90deg,#1899b2,#41d9ee); border-radius:0 .3vh .3vh 0; transition:width 1s linear; }
+  #wp-progress i { position:relative; display:block; height:100%; width:0%; background:linear-gradient(90deg,#1899b2,#41d9ee); border-radius:0 .3vh .3vh 0; }
   /* 2周目は白寄りのバー (壁紙が切り替わるたびに通常色と交互)。先端のグローは負荷軽減のため廃止 (2026-12-01 本人指示) */
   #wp-progress.alt i { background:linear-gradient(90deg,#8fe9f8,#ffffff); }
   #wp-next::before { content:""; display:block; width:2.1vh; height:2.1vh; margin:auto; border:1px solid rgba(65,217,238,.45); background:rgba(65,217,238,.10); transform:rotate(45deg); box-shadow:0 0 6px rgba(65,217,238,.25); }
@@ -322,14 +322,25 @@
     }
     $("aticks").innerHTML = html;
   })();
+  /* 針の回転は CSS transform (表示側で回すだけ・絵の描き直しなし) を優先し、
+     transform-box 非対応の古い WebView では従来の属性方式に落とす */
+  var HAND_CSS = (function(){
+    var el = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    el.style.transformBox = "view-box";
+    return el.style.transformBox === "view-box";
+  })();
+  function rotateHand(el, deg){
+    if (HAND_CSS) el.style.transform = "rotate(" + deg + "deg)";
+    else el.setAttribute("transform", "rotate(" + deg + " 50 50)");
+  }
   function updateAnalog(){
     var now = new Date();
     var s = now.getSeconds() + now.getMilliseconds() / 1000;
     var m = now.getMinutes() + s / 60;
     var h = (now.getHours() % 12) + m / 60;
-    $("asec").setAttribute("transform", "rotate(" + (s * 6).toFixed(2) + " 50 50)");
-    $("amin").setAttribute("transform", "rotate(" + (m * 6).toFixed(2) + " 50 50)");
-    $("ahour").setAttribute("transform", "rotate(" + (h * 30).toFixed(2) + " 50 50)");
+    rotateHand($("asec"), (s * 6).toFixed(2));
+    rotateHand($("amin"), (m * 6).toFixed(2));
+    rotateHand($("ahour"), (h * 30).toFixed(2));
   }
 
   /* ---------- calendar ---------- */
@@ -498,7 +509,7 @@
 
   /* ---------- wallpaper (Android アプリが端末内フォルダの画像を配信する) ---------- */
   var WP_BASE = "https://pocketdesk.local/wallpaper/";
-  var WP_PERIOD_MS = 60 * 1000; /* 端末内画像の切替だけになったので1分ごと (2026-12-01 本人指示) */
+  var WP_PERIOD_MS = 2 * 60 * 1000; /* 端末内画像の切替間隔は2分ごと (2026-12-02 本人指示) */
   var wpList = [], wpIdx = 0, wpOff = false, wpShownAt = 0, wpCycle = -1;
   /* 取得失敗への耐性: 失敗した名前は1時間避け、成功した名前 (端末にキャッシュ済み) を覚えて最後の受け皿にする */
   var wpReqSeq = 0, wpFailMap = {}, wpOkList = [];
@@ -576,12 +587,7 @@
     if (wpCycle !== wpBarCycleShown){
       wpBarCycleShown = wpCycle;
       bar.classList.toggle("alt", wpCycle % 2 === 1);
-      if (wpList.length > 1 && !wpOff && wpShownAt){
-        fill.style.transition = "none";
-        fill.style.width = "0%";
-        void fill.offsetWidth;
-        fill.style.transition = "";
-      }
+      if (wpList.length > 1 && !wpOff && wpShownAt) fill.style.width = "0%";
     }
     if (wpList.length < 2 || wpOff || !wpShownAt){ bar.style.display = "none"; return; }
     bar.style.display = "block";
