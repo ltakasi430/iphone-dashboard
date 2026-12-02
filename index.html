@@ -64,7 +64,7 @@
   #weather #whilo { font-size:2.5vh; color:#8fb8c4; margin-left:.6em; }
 
   /* panels */
-  :root { --panel-alpha:.7; }
+  :root { --panel-alpha:.12; }
   .panel {
     background:rgba(10,24,38,var(--panel-alpha));
     border:1px solid rgba(65,217,238,.5);
@@ -620,8 +620,8 @@
   });
 
   /* 上下スワイプでパネルの濃さを調整 (上=薄く壁紙を主役に / 下=濃く読みやすく)。設定は端末に保存 */
-  var panelAlpha = parseFloat(localStorage.getItem("panelAlpha") || "0.7");
-  if (isNaN(panelAlpha)) panelAlpha = 0.7;
+  var panelAlpha = parseFloat(localStorage.getItem("panelAlpha") || "0.12");
+  if (isNaN(panelAlpha)) panelAlpha = 0.12;
   panelAlpha = Math.min(0.95, Math.max(0, panelAlpha));
   function applyPanelAlpha(){
     document.documentElement.style.setProperty("--panel-alpha", panelAlpha.toFixed(2));
