@@ -119,10 +119,26 @@
   #dev-dots { display:flex; gap:1.6vw; justify-content:center; padding-top:.9vh; }
   #dev-dots i { width:1.3vh; height:1.3vh; border-radius:50%; background:rgba(148,197,214,.3); }
   #dev-dots i.on { background:#41d9ee; }
-  .qsec { margin-bottom:1.1vh; }
-  .qsec h3 { font-size:3.3vh; color:#aee9f9; font-weight:600; margin-bottom:.2vh; }
-  .qsec .kv { font-size:3.05vh; }
-  .qsec .bar { margin:.45vh 0; }
+  #dev-dots i.warn { background:#eeb041; }
+  #dev-dots i.bad { background:#ee4141; }
+  .q-item { display:flex; flex-direction:column; gap:.5vh; }
+  .q-item + .q-item { margin-top:2vh; }
+  .q-head { display:flex; justify-content:space-between; align-items:baseline; white-space:nowrap; font-size:3.4vh; line-height:1.2; }
+  .q-name { font-weight:600; color:#aee9f9; }
+  .q-main { font-weight:700; font-variant-numeric:tabular-nums; }
+  .q-main.warn { color:#eeb041; }
+  .q-main.bad { color:#ee4141; }
+  .q-sub { opacity:.65; font-size:2.8vh; font-weight:400; }
+  .q-note { font-size:2.8vh; opacity:.65; font-weight:400; margin-left:1.2vw; color:#eafcff; }
+  .q-note.warn { color:#eeb041; opacity:1; }
+  .q-note.bad { color:#ee4141; opacity:1; }
+  .q-meter { display:flex; align-items:center; gap:2.2vw; }
+  .q-meter .bar { flex:1; margin:0; height:1.4vh; }
+  .q-reset { flex-shrink:0; font-size:2.7vh; opacity:.65; min-width:11em; text-align:right; white-space:nowrap; }
+  .q-pill { background:rgba(238,65,65,.9); color:#fff; border-radius:999px; padding:.05vh 1.1vw; font-size:2.5vh; font-weight:700; margin-left:1vw; }
+  #q-bill-pill { background:rgba(238,65,65,.9); color:#fff; border-radius:999px; padding:.05vh 1.1vw; font-size:2.4vh; font-weight:700; margin-left:1vw; }
+  .q-item.is-unlinked { opacity:.55; }
+  .q-item.is-unlinked .bar > i { display:none; }
 
   /* calendar */
   #cal { flex:0 0 auto; }
@@ -257,7 +273,7 @@
       </div>
 
       <div class="panel" id="dev-panel">
-        <h2><span id="dev-title">開発状況</span> <span class="dot" id="dev-dot"></span><span class="sub" id="dev-sub"></span></h2>
+        <h2><span id="dev-title">開発状況</span> <span class="dot" id="dev-dot"></span><span class="sub" id="dev-sub"></span><span id="q-bill-pill" hidden>利用枠: 課金</span></h2>
         <div class="devpage" id="devpage-main">
           <div id="devdetail">未接続</div>
           <div id="devlines"></div>
@@ -265,25 +281,35 @@
           <div id="refresh-status" role="status" aria-live="polite"></div>
         </div>
         <div class="devpage" id="devpage-quotas" hidden>
-          <div class="qsec">
-            <h3>Modal</h3>
-            <div class="bar" id="q-modal-bar"><i style="width:0%"></i></div>
-            <div class="kv"><span>計算クレジット</span><span><b id="q-modal-credit">—</b></span></div>
-            <div class="kv"><span>今月の請求</span><span><b id="q-modal-billed">—</b></span></div>
-            <div class="kv"><span>リセット</span><span><b id="q-modal-reset">—</b></span></div>
+          <div class="q-item" id="q-modal">
+            <div class="q-head">
+              <span class="q-name">Modal<span class="q-pill" id="q-modal-pill" hidden></span></span>
+              <span class="q-main" id="q-modal-main">—</span>
+            </div>
+            <div class="q-meter">
+              <div class="bar" id="q-modal-bar"><i style="width:0%"></i></div>
+              <span class="q-reset" id="q-modal-reset"></span>
+            </div>
           </div>
-          <div class="qsec">
-            <h3>Kaggle</h3>
-            <div class="bar" id="q-kaggle-bar"><i style="width:0%"></i></div>
-            <div class="kv"><span>GPU</span><span><b id="q-kaggle-gpu">—</b></span></div>
-            <div class="kv"><span>TPU</span><span><b id="q-kaggle-tpu">—</b></span></div>
-            <div class="kv"><span>リセット</span><span><b id="q-kaggle-reset">—</b></span></div>
+          <div class="q-item" id="q-kaggle">
+            <div class="q-head">
+              <span class="q-name">Kaggle<span class="q-note" id="q-kaggle-note"></span></span>
+              <span class="q-main" id="q-kaggle-main">—</span>
+            </div>
+            <div class="q-meter">
+              <div class="bar" id="q-kaggle-bar"><i style="width:0%"></i></div>
+              <span class="q-reset" id="q-kaggle-reset"></span>
+            </div>
           </div>
-          <div class="qsec">
-            <h3>さくら AI</h3>
-            <div class="bar" id="q-sakura-bar"><i style="width:0%"></i></div>
-            <div class="kv"><span>今月の利用（推定）</span><span><b id="q-sakura-used">—</b></span></div>
-            <div class="kv"><span>リセット</span><span><b id="q-sakura-reset">—</b></span></div>
+          <div class="q-item" id="q-sakura">
+            <div class="q-head">
+              <span class="q-name">さくら AI</span>
+              <span class="q-main" id="q-sakura-main">—</span>
+            </div>
+            <div class="q-meter">
+              <div class="bar" id="q-sakura-bar"><i style="width:0%"></i></div>
+              <span class="q-reset" id="q-sakura-reset"></span>
+            </div>
           </div>
         </div>
         <div id="dev-dots"><i class="on"></i><i></i></div>
@@ -436,6 +462,26 @@
     return (d.getMonth()+1) + "/" + d.getDate() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
   }
   function barClass(pct){ return pct <= 15 ? "bar bad" : (pct <= 30 ? "bar warn" : "bar"); }
+  function qStateCls(pct){ return pct <= 15 ? " bad" : (pct <= 30 ? " warn" : ""); }
+  var qDotState = "";
+  function fmtReset(iso, weekly){
+    if (!iso) return "";
+    var t = Date.parse(iso);
+    if (isNaN(t)) return "";
+    var d = new Date(t), diff = t - Date.now();
+    if (diff < 0) return "↻" + (d.getMonth()+1) + "/" + d.getDate();
+    if (diff >= 86400000){
+      var days = Math.floor(diff / 86400000);
+      var label = weekly ? "日月火水木金土".charAt(d.getDay()) : (d.getMonth()+1) + "/" + d.getDate();
+      return "↻" + label + " (あと" + days + "日)";
+    }
+    var now = new Date();
+    if (d.getDate() === now.getDate() && d.getMonth() === now.getMonth())
+      return "↻今日 " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    return "↻あと" + Math.max(1, Math.ceil(diff / 3600000)) + "時間";
+  }
+  function fmtH(v){ return String(Math.round(Number(v) * 10) / 10); }
+  function fmtUSD0(v){ var n = Number(v); return "$" + (n % 1 === 0 ? String(n) : n.toFixed(2)); }
   function paceText(remainPct, resetIso){
     if (remainPct === null || remainPct === undefined || !resetIso) return "";
     var ms = Date.parse(resetIso) - Date.now();
@@ -470,37 +516,65 @@
     $("claude-pace").textContent = paceText(mu.weekly_remaining_pct, mu.weekly_reset_at);
 
     var q = j.quotas || {};
+    var qWorst = null;
     var qm = q.modal || {};
+    var mPct = null;
     if (qm.credit_left_usd !== null && qm.credit_left_usd !== undefined && qm.credit_total_usd){
-      var mrem = Math.max(0, Math.min(100, Math.round(qm.credit_left_usd / qm.credit_total_usd * 100)));
-      var mb = $("q-modal-bar"); mb.className = barClass(mrem);
-      mb.firstChild.style.width = mrem + "%";
-      $("q-modal-credit").textContent = "残り " + usd(qm.credit_left_usd) + "（" + usd(qm.credit_used_usd) + " / " + usd(qm.credit_total_usd) + "）";
+      mPct = Math.max(0, Math.min(100, qm.credit_left_usd / qm.credit_total_usd * 100));
+      var mb = $("q-modal-bar"); mb.className = barClass(mPct);
+      mb.firstChild.style.width = mPct + "%";
+      var mm = $("q-modal-main"); mm.className = "q-main" + qStateCls(mPct);
+      mm.innerHTML = "残 " + usd(qm.credit_left_usd) + ' <span class="q-sub">/ ' + fmtUSD0(qm.credit_total_usd) + " (" + Math.floor(mPct) + '%)</span>';
     }
-    $("q-modal-billed").textContent = (qm.billed_usd !== null && qm.billed_usd !== undefined)
-      ? usd(qm.billed_usd) + "（定価 " + usd(qm.metered_usd) + "）" : "—";
-    $("q-modal-reset").textContent = fmtDateTime(qm.reset_at);
+    $("q-modal-reset").textContent = fmtReset(qm.reset_at, false);
+    var billed = (qm.billed_usd !== null && qm.billed_usd !== undefined) ? Number(qm.billed_usd) : 0;
+    var mpill = $("q-modal-pill");
+    if (billed > 0) { mpill.hidden = false; mpill.textContent = "課金 " + usd(billed); } else { mpill.hidden = true; }
+    var bpill = $("q-bill-pill"); if (bpill) bpill.hidden = !(billed > 0);
+    if (mPct !== null) qWorst = mPct;
     var qk = q.kaggle || {};
+    var kItem = $("q-kaggle"), kb = $("q-kaggle-bar"), kMain = $("q-kaggle-main"), kNote = $("q-kaggle-note");
     if (qk.status === "ok" && qk.gpu_left_h !== null && qk.gpu_left_h !== undefined && qk.gpu_total_h){
-      var krem = Math.max(0, Math.min(100, Math.round(qk.gpu_left_h / qk.gpu_total_h * 100)));
-      var kb = $("q-kaggle-bar"); kb.className = barClass(krem);
-      kb.firstChild.style.width = krem + "%";
-      $("q-kaggle-gpu").textContent = "残り " + qk.gpu_left_h + "h / " + qk.gpu_total_h + "h";
-      $("q-kaggle-tpu").textContent = (qk.tpu_left_h !== null && qk.tpu_left_h !== undefined)
-        ? "残り " + qk.tpu_left_h + "h / " + qk.tpu_total_h + "h" : "—";
+      kItem.classList.remove("is-unlinked");
+      var gPct = Math.max(0, Math.min(100, qk.gpu_left_h / qk.gpu_total_h * 100));
+      var effPct = gPct, tPct = null;
+      kNote.textContent = ""; kNote.className = "q-note";
+      if (qk.tpu_left_h !== null && qk.tpu_left_h !== undefined && qk.tpu_total_h){
+        tPct = Math.max(0, Math.min(100, qk.tpu_left_h / qk.tpu_total_h * 100));
+        kNote.textContent = "TPU 残 " + fmtH(qk.tpu_left_h) + "h";
+        if (tPct <= 30) kNote.className = "q-note" + qStateCls(tPct);
+        if (tPct < gPct) effPct = tPct;
+      }
+      kb.className = barClass(effPct);
+      kb.firstChild.style.width = effPct + "%";
+      kMain.className = "q-main" + qStateCls(gPct);
+      kMain.innerHTML = "GPU 残 " + fmtH(qk.gpu_left_h) + ' <span class="q-sub">/ ' + fmtH(qk.gpu_total_h) + "h (" + Math.floor(gPct) + '%)</span>';
+      $("q-kaggle-reset").textContent = fmtReset(qk.reset_at, true);
+      qWorst = (qWorst === null) ? effPct : Math.min(qWorst, effPct);
     } else if (qk.status === "no_token"){
-      $("q-kaggle-gpu").textContent = "トークン設定待ち";
-      $("q-kaggle-tpu").textContent = "—";
+      kItem.classList.add("is-unlinked");
+      kNote.textContent = ""; kNote.className = "q-note";
+      kb.className = "bar"; kb.firstChild.style.width = "0%";
+      kMain.className = "q-main"; kMain.textContent = "トークン未設定";
+      $("q-kaggle-reset").textContent = "GPU 30h / TPU 20h";
+    } else {
+      kItem.classList.remove("is-unlinked");
+      kMain.className = "q-main"; kMain.textContent = "—";
+      $("q-kaggle-reset").textContent = fmtReset(qk.reset_at, true);
     }
-    $("q-kaggle-reset").textContent = fmtDateTime(qk.reset_at);
     var qs = q.sakura || {};
     if (qs.used_calls !== null && qs.used_calls !== undefined && qs.cap_calls){
-      var srem = Math.max(0, Math.min(100, Math.round((1 - qs.used_calls / qs.cap_calls) * 100)));
-      var sb = $("q-sakura-bar"); sb.className = barClass(srem);
-      sb.firstChild.style.width = srem + "%";
-      $("q-sakura-used").textContent = "約" + qs.used_calls + "回 / " + qs.cap_calls + "回";
+      var sLeft = Math.max(0, qs.cap_calls - qs.used_calls);
+      var sPct = Math.max(0, Math.min(100, sLeft / qs.cap_calls * 100));
+      var sb = $("q-sakura-bar"); sb.className = barClass(sPct);
+      sb.firstChild.style.width = sPct + "%";
+      var sm = $("q-sakura-main"); sm.className = "q-main" + qStateCls(sPct);
+      sm.innerHTML = "残 ~" + sLeft.toLocaleString("en-US") + ' <span class="q-sub">/ ' + Number(qs.cap_calls).toLocaleString("en-US") + "回 (" + Math.floor(sPct) + '%)</span>';
     }
-    $("q-sakura-reset").textContent = fmtDateTime(qs.reset_at);
+    $("q-sakura-reset").textContent = fmtReset(qs.reset_at, false);
+    qDotState = (qWorst === null) ? "" : (qWorst <= 15 ? "bad" : (qWorst <= 30 ? "warn" : ""));
+    var dot2 = $("dev-dots").children[1];
+    if (dot2) dot2.className = (devPage === 1 ? "on" : "") + (qDotState ? " " + qDotState : "");
 
 
 
@@ -705,7 +779,7 @@
     $("dev-title").textContent = p === 0 ? "開発状況" : "利用枠";
     var dots = $("dev-dots").children;
     dots[0].className = p === 0 ? "on" : "";
-    dots[1].className = p === 1 ? "on" : "";
+    dots[1].className = (p === 1 ? "on" : "") + (qDotState ? " " + qDotState : "");
   }
   var devSwipeX = null, devSwipeY = null;
   $("dev-panel").addEventListener("touchstart", function(e){
