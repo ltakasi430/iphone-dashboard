@@ -112,6 +112,17 @@
   #refresh-btn { margin-top:auto; }
   #devlines div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #devdetail { font-size:3.5vh; color:#c4ecf7; margin-bottom:.5vh; }
+  /* 開発状況パネルの2ページ目 (利用枠)。横スワイプで切り替え */
+  #dev-panel .devpage { flex:1; min-height:0; display:flex; flex-direction:column; }
+  #dev-panel .devpage[hidden] { display:none; }
+  #devpage-quotas { overflow-y:auto; }
+  #dev-dots { display:flex; gap:1.6vw; justify-content:center; padding-top:.9vh; }
+  #dev-dots i { width:1.3vh; height:1.3vh; border-radius:50%; background:rgba(148,197,214,.3); }
+  #dev-dots i.on { background:#41d9ee; }
+  .qsec { margin-bottom:1.1vh; }
+  .qsec h3 { font-size:3.3vh; color:#aee9f9; font-weight:600; margin-bottom:.2vh; }
+  .qsec .kv { font-size:3.05vh; }
+  .qsec .bar { margin:.45vh 0; }
 
   /* calendar */
   #cal { flex:0 0 auto; }
@@ -161,14 +172,7 @@
   /* コロンをふわっと */
   body.fx-colon #clock .colon { transition:opacity .45s ease; }
   body.fx-colon #clock .colon.off { opacity:.3; }
-  /* AIパネルを1枚に統合 */
   #aiwrap { display:flex; flex-direction:column; gap:1.5vh; }
-  body.fx-merge #aiwrap {
-    background:rgba(10,24,38,var(--panel-alpha));
-    border:1px solid rgba(65,217,238,.5); border-radius:1.4vh; padding:1.4vh 1.2vw; gap:0;
-  }
-  body.fx-merge #aiwrap .panel { background:transparent; border:none; border-radius:0; padding:0; backdrop-filter:none; -webkit-backdrop-filter:none; }
-  body.fx-merge #quota-panel { border-top:1px solid rgba(100,220,255,.15); margin-top:1.3vh; padding-top:1.3vh !important; }
   /* 設定シート (長押しで開く) */
   #fx-sheet {
     position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:60;
@@ -243,14 +247,6 @@
         <div class="kv"><span>リセット</span><span><b id="claude-reset">—</b><span class="pace" id="claude-pace"></span></span></div>
       </div>
 
-      <div class="panel" id="quota-panel">
-        <h2>OpenCode Go <span class="sub" id="go-status">週間プール</span></h2>
-        <div class="bigpct"><span class="num" id="go-pct">--%</span><span class="lbl">週間プールの残り</span></div>
-        <div class="bar" id="go-bar"><i style="width:0%"></i></div>
-        <div class="kv"><span>リセット</span><span><b id="go-reset">—</b><span class="pace" id="go-pace"></span></span></div>
-        <div class="kv"><span>月間の使用率</span><span><b id="go-monthly">—</b><span class="pace" id="go-monthly-reset"></span></span></div>
-        <div class="kv"><span>直近の使用率</span><span><b id="go-rolling">—</b><span class="pace" id="go-rolling-reset"></span></span></div>
-      </div>
       </div>
     </div>
 
@@ -261,11 +257,36 @@
       </div>
 
       <div class="panel" id="dev-panel">
-        <h2>開発状況 <span class="dot" id="dev-dot"></span><span class="sub" id="dev-sub"></span></h2>
-        <div id="devdetail">未接続</div>
-        <div id="devlines"></div>
-        <button id="refresh-btn" type="button">最新に更新</button>
-        <div id="refresh-status" role="status" aria-live="polite"></div>
+        <h2><span id="dev-title">開発状況</span> <span class="dot" id="dev-dot"></span><span class="sub" id="dev-sub"></span></h2>
+        <div class="devpage" id="devpage-main">
+          <div id="devdetail">未接続</div>
+          <div id="devlines"></div>
+          <button id="refresh-btn" type="button">最新に更新</button>
+          <div id="refresh-status" role="status" aria-live="polite"></div>
+        </div>
+        <div class="devpage" id="devpage-quotas" hidden>
+          <div class="qsec">
+            <h3>Modal</h3>
+            <div class="bar" id="q-modal-bar"><i style="width:0%"></i></div>
+            <div class="kv"><span>計算クレジット</span><span><b id="q-modal-credit">—</b></span></div>
+            <div class="kv"><span>今月の請求</span><span><b id="q-modal-billed">—</b></span></div>
+            <div class="kv"><span>リセット</span><span><b id="q-modal-reset">—</b></span></div>
+          </div>
+          <div class="qsec">
+            <h3>Kaggle</h3>
+            <div class="bar" id="q-kaggle-bar"><i style="width:0%"></i></div>
+            <div class="kv"><span>GPU</span><span><b id="q-kaggle-gpu">—</b></span></div>
+            <div class="kv"><span>TPU</span><span><b id="q-kaggle-tpu">—</b></span></div>
+            <div class="kv"><span>リセット</span><span><b id="q-kaggle-reset">—</b></span></div>
+          </div>
+          <div class="qsec">
+            <h3>さくら AI</h3>
+            <div class="bar" id="q-sakura-bar"><i style="width:0%"></i></div>
+            <div class="kv"><span>今月の利用（推定）</span><span><b id="q-sakura-used">—</b></span></div>
+            <div class="kv"><span>リセット</span><span><b id="q-sakura-reset">—</b></span></div>
+          </div>
+        </div>
+        <div id="dev-dots"><i class="on"></i><i></i></div>
       </div>
 
       <div id="footer">
@@ -282,7 +303,6 @@
   <div class="fx-title">表示エフェクト</div>
   <button class="fx-row" type="button" data-fx="fx-vignette">ビネット＋時計の影<span class="fx-pill">ON</span></button>
   <button class="fx-row" type="button" data-fx="fx-colon">コロンをなめらか<span class="fx-pill">ON</span></button>
-  <button class="fx-row" type="button" data-fx="fx-merge">AIパネルを1枚に統合<span class="fx-pill">ON</span></button>
   <button class="fx-close" type="button" id="fx-close">閉じる</button>
 </div>
 
@@ -449,21 +469,38 @@
     $("claude-reset").textContent = fmtDateTime(mu.weekly_reset_at);
     $("claude-pace").textContent = paceText(mu.weekly_remaining_pct, mu.weekly_reset_at);
 
-    var go = j.opencode_go || {};
-    if (go.weekly_used_pct !== null && go.weekly_used_pct !== undefined){
-      var remain = 100 - go.weekly_used_pct;
-      $("go-pct").innerHTML = remain + '<span class="unit">%</span>';
-      var gb = $("go-bar"); gb.className = barClass(remain);
-      gb.firstChild.style.width = remain + "%";
-    } else { $("go-pct").innerHTML = '<span class="na">未取得</span>'; }
-    $("go-status").textContent = go.weekly_status === "rate-limited" ? "週間プール（上限到達）" : "週間プール";
-    $("go-reset").textContent = fmtDateTime(go.weekly_resets_at);
-    $("go-pace").textContent = (go.weekly_used_pct !== null && go.weekly_used_pct !== undefined)
-      ? paceText(100 - go.weekly_used_pct, go.weekly_resets_at) : "";
-    $("go-monthly").textContent = (go.monthly_used_pct !== null && go.monthly_used_pct !== undefined) ? go.monthly_used_pct + "%" : "—";
-    $("go-monthly-reset").textContent = go.monthly_resets_at ? "リセット " + fmtDateTime(go.monthly_resets_at) : "";
-    $("go-rolling").textContent = (go.rolling_used_pct !== null && go.rolling_used_pct !== undefined) ? go.rolling_used_pct + "%" : "—";
-    $("go-rolling-reset").textContent = go.rolling_resets_at ? "リセット " + fmtDateTime(go.rolling_resets_at) : "";
+    var q = j.quotas || {};
+    var qm = q.modal || {};
+    if (qm.credit_left_usd !== null && qm.credit_left_usd !== undefined && qm.credit_total_usd){
+      var mrem = Math.max(0, Math.min(100, Math.round(qm.credit_left_usd / qm.credit_total_usd * 100)));
+      var mb = $("q-modal-bar"); mb.className = barClass(mrem);
+      mb.firstChild.style.width = mrem + "%";
+      $("q-modal-credit").textContent = "残り " + usd(qm.credit_left_usd) + "（" + usd(qm.credit_used_usd) + " / " + usd(qm.credit_total_usd) + "）";
+    }
+    $("q-modal-billed").textContent = (qm.billed_usd !== null && qm.billed_usd !== undefined)
+      ? usd(qm.billed_usd) + "（定価 " + usd(qm.metered_usd) + "）" : "—";
+    $("q-modal-reset").textContent = fmtDateTime(qm.reset_at);
+    var qk = q.kaggle || {};
+    if (qk.status === "ok" && qk.gpu_left_h !== null && qk.gpu_left_h !== undefined && qk.gpu_total_h){
+      var krem = Math.max(0, Math.min(100, Math.round(qk.gpu_left_h / qk.gpu_total_h * 100)));
+      var kb = $("q-kaggle-bar"); kb.className = barClass(krem);
+      kb.firstChild.style.width = krem + "%";
+      $("q-kaggle-gpu").textContent = "残り " + qk.gpu_left_h + "h / " + qk.gpu_total_h + "h";
+      $("q-kaggle-tpu").textContent = (qk.tpu_left_h !== null && qk.tpu_left_h !== undefined)
+        ? "残り " + qk.tpu_left_h + "h / " + qk.tpu_total_h + "h" : "—";
+    } else if (qk.status === "no_token"){
+      $("q-kaggle-gpu").textContent = "トークン設定待ち";
+      $("q-kaggle-tpu").textContent = "—";
+    }
+    $("q-kaggle-reset").textContent = fmtDateTime(qk.reset_at);
+    var qs = q.sakura || {};
+    if (qs.used_calls !== null && qs.used_calls !== undefined && qs.cap_calls){
+      var srem = Math.max(0, Math.min(100, Math.round((1 - qs.used_calls / qs.cap_calls) * 100)));
+      var sb = $("q-sakura-bar"); sb.className = barClass(srem);
+      sb.firstChild.style.width = srem + "%";
+      $("q-sakura-used").textContent = "約" + qs.used_calls + "回 / " + qs.cap_calls + "回";
+    }
+    $("q-sakura-reset").textContent = fmtDateTime(qs.reset_at);
 
 
 
@@ -627,7 +664,7 @@
     document.documentElement.style.setProperty("--panel-alpha", panelAlpha.toFixed(2));
   }
   applyPanelAlpha();
-  var swipeY = null, swipeOnButton = false, suppressClick = false, alphaToastTimer = null;
+  var swipeY = null, swipeX = null, swipeOnButton = false, suppressClick = false, alphaToastTimer = null;
   function showAlphaToast(){
     var t = $("alpha-toast");
     if (!t) return;
@@ -637,14 +674,17 @@
     alphaToastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1200);
   }
   document.addEventListener("touchstart", function(e){
-    if (e.touches.length !== 1) { swipeY = null; return; }
+    if (e.touches.length !== 1) { swipeY = null; swipeX = null; return; }
     swipeOnButton = !!(e.target.closest && e.target.closest("button, a"));
     swipeY = e.touches[0].clientY;
+    swipeX = e.touches[0].clientX;
   }, {passive:true});
   document.addEventListener("touchend", function(e){
     if (swipeY === null) return;
     var dy = e.changedTouches[0].clientY - swipeY;
-    swipeY = null;
+    var dx = (swipeX === null) ? 0 : e.changedTouches[0].clientX - swipeX;
+    swipeY = null; swipeX = null;
+    if (Math.abs(dx) > Math.abs(dy)) return; /* 横スワイプはパネル切替側の担当 */
     if (swipeOnButton) return;
     if (Math.abs(dy) < 42) return;
     panelAlpha += (dy < 0 ? -0.12 : 0.12);
@@ -656,11 +696,39 @@
     setTimeout(function(){ suppressClick = false; }, 350);
   }, {passive:true});
 
+  /* 開発状況パネルの横スワイプでページ切替 (1ページ目=開発状況 / 2ページ目=利用枠) */
+  var devPage = 0;
+  function setDevPage(p){
+    devPage = p;
+    $("devpage-main").hidden = p !== 0;
+    $("devpage-quotas").hidden = p !== 1;
+    $("dev-title").textContent = p === 0 ? "開発状況" : "利用枠";
+    var dots = $("dev-dots").children;
+    dots[0].className = p === 0 ? "on" : "";
+    dots[1].className = p === 1 ? "on" : "";
+  }
+  var devSwipeX = null, devSwipeY = null;
+  $("dev-panel").addEventListener("touchstart", function(e){
+    if (e.touches.length !== 1) { devSwipeX = null; return; }
+    devSwipeX = e.touches[0].clientX;
+    devSwipeY = e.touches[0].clientY;
+  }, {passive:true});
+  $("dev-panel").addEventListener("touchend", function(e){
+    if (devSwipeX === null) return;
+    var dx = e.changedTouches[0].clientX - devSwipeX;
+    var dy = e.changedTouches[0].clientY - devSwipeY;
+    devSwipeX = null;
+    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    setDevPage(dx < 0 ? 1 : 0);
+    suppressClick = true;
+    setTimeout(function(){ suppressClick = false; }, 350);
+  }, {passive:true});
+
   /* 表示エフェクトのON/OFF (Neon案の実験項目)。既定は全ON、設定は端末に保存。
      画面を長押しすると設定シートが開く */
-  var FXKEYS = ["fx-vignette", "fx-colon", "fx-merge"];
+  var FXKEYS = ["fx-vignette", "fx-colon"];
   /* 既定は全てON。すりガラスは本人の判断で機能ごと廃止 (2026-12-01) */
-  var FXDEFAULT = { "fx-vignette": true, "fx-colon": true, "fx-merge": true };
+  var FXDEFAULT = { "fx-vignette": true, "fx-colon": true };
   var fxState = {};
   try { fxState = JSON.parse(localStorage.getItem("fxState") || "{}") || {}; } catch (e) { fxState = {}; }
   function fxOn(k){ return fxState[k] !== undefined ? !!fxState[k] : FXDEFAULT[k]; }
