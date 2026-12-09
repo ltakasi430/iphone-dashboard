@@ -104,8 +104,11 @@
   .dot.error { background:#ee4141; box-shadow:0 0 8px rgba(238,65,65,.8); animation:dotpulse-r 1.6s ease-out infinite; }
   @keyframes dotpulse-a { 0% { box-shadow:0 0 0 0 rgba(238,176,65,.5); } 100% { box-shadow:0 0 0 1.7vh rgba(238,176,65,0); } }
   @keyframes dotpulse-r { 0% { box-shadow:0 0 0 0 rgba(238,65,65,.5); } 100% { box-shadow:0 0 0 1.7vh rgba(238,65,65,0); } }
-  #dev-panel { padding:1.2vh 1.2vw; flex:1; display:flex; flex-direction:column; }
+  #dev-panel { padding:1.2vh 1.2vw; flex:1; display:flex; flex-direction:column; min-height:0; }
   #dev-panel h2 { font-size:3.9vh; }
+  #devlines { overflow:hidden; }
+  #quota-panel { padding:1.2vh 1.2vw; flex:1; display:flex; flex-direction:column; min-height:0; }
+  #quota-panel h2 { font-size:3.9vh; margin-bottom:1.2vh; }
   #dev-panel h2 .sub { font-size:2.7vh; }
   #devlines { font-size:4vh; line-height:1.55; color:#f0fbff; }
   #dev-panel #refresh-btn { font-size:2.9vh; }
@@ -264,6 +267,14 @@
       </div>
 
       </div>
+
+      <div class="panel" id="dev-panel">
+        <h2>開発状況 <span class="dot" id="dev-dot"></span><span class="sub" id="dev-sub"></span></h2>
+        <div id="devdetail">未接続</div>
+        <div id="devlines"></div>
+        <button id="refresh-btn" type="button">最新に更新</button>
+        <div id="refresh-status" role="status" aria-live="polite"></div>
+      </div>
     </div>
 
     <div id="right">
@@ -272,15 +283,9 @@
         <div id="cal-body"></div>
       </div>
 
-      <div class="panel" id="dev-panel">
-        <h2><span id="dev-title">開発状況</span> <span class="dot" id="dev-dot"></span><span class="sub" id="dev-sub"></span><span id="q-bill-pill" hidden>利用枠: 課金</span></h2>
-        <div class="devpage" id="devpage-main">
-          <div id="devdetail">未接続</div>
-          <div id="devlines"></div>
-          <button id="refresh-btn" type="button">最新に更新</button>
-          <div id="refresh-status" role="status" aria-live="polite"></div>
-        </div>
-        <div class="devpage" id="devpage-quotas" hidden>
+      <div class="panel" id="quota-panel">
+        <h2>利用枠<span id="q-bill-pill" hidden>利用枠: 課金</span></h2>
+        <div>
           <div class="q-item" id="q-modal">
             <div class="q-head">
               <span class="q-name">Modal<span class="q-pill" id="q-modal-pill" hidden></span></span>
@@ -312,7 +317,6 @@
             </div>
           </div>
         </div>
-        <div id="dev-dots"><i class="on"></i><i></i></div>
       </div>
 
       <div id="footer">
@@ -463,7 +467,6 @@
   }
   function barClass(pct){ return pct <= 15 ? "bar bad" : (pct <= 30 ? "bar warn" : "bar"); }
   function qStateCls(pct){ return pct <= 15 ? " bad" : (pct <= 30 ? " warn" : ""); }
-  var qDotState = "";
   function fmtReset(iso, weekly){
     if (!iso) return "";
     var t = Date.parse(iso);
@@ -572,9 +575,6 @@
       sm.innerHTML = "残 ~" + sLeft.toLocaleString("en-US") + ' <span class="q-sub">/ ' + Number(qs.cap_calls).toLocaleString("en-US") + "回 (" + Math.floor(sPct) + '%)</span>';
     }
     $("q-sakura-reset").textContent = fmtReset(qs.reset_at, false);
-    qDotState = (qWorst === null) ? "" : (qWorst <= 15 ? "bad" : (qWorst <= 30 ? "warn" : ""));
-    var dot2 = $("dev-dots").children[1];
-    if (dot2) dot2.className = (devPage === 1 ? "on" : "") + (qDotState ? " " + qDotState : "");
 
 
 
@@ -766,34 +766,6 @@
     try { localStorage.setItem("panelAlpha", String(panelAlpha)); } catch (err) {}
     applyPanelAlpha();
     showAlphaToast();
-    suppressClick = true;
-    setTimeout(function(){ suppressClick = false; }, 350);
-  }, {passive:true});
-
-  /* 開発状況パネルの横スワイプでページ切替 (1ページ目=開発状況 / 2ページ目=利用枠) */
-  var devPage = 0;
-  function setDevPage(p){
-    devPage = p;
-    $("devpage-main").hidden = p !== 0;
-    $("devpage-quotas").hidden = p !== 1;
-    $("dev-title").textContent = p === 0 ? "開発状況" : "利用枠";
-    var dots = $("dev-dots").children;
-    dots[0].className = p === 0 ? "on" : "";
-    dots[1].className = (p === 1 ? "on" : "") + (qDotState ? " " + qDotState : "");
-  }
-  var devSwipeX = null, devSwipeY = null;
-  $("dev-panel").addEventListener("touchstart", function(e){
-    if (e.touches.length !== 1) { devSwipeX = null; return; }
-    devSwipeX = e.touches[0].clientX;
-    devSwipeY = e.touches[0].clientY;
-  }, {passive:true});
-  $("dev-panel").addEventListener("touchend", function(e){
-    if (devSwipeX === null) return;
-    var dx = e.changedTouches[0].clientX - devSwipeX;
-    var dy = e.changedTouches[0].clientY - devSwipeY;
-    devSwipeX = null;
-    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-    setDevPage(dx < 0 ? 1 : 0);
     suppressClick = true;
     setTimeout(function(){ suppressClick = false; }, 350);
   }, {passive:true});
