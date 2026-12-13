@@ -108,7 +108,7 @@
   #dev-panel h2 { font-size:3.9vh; }
   #devlines { overflow:hidden; }
   #quota-panel { padding:1.2vh 1.2vw; flex:1; display:flex; flex-direction:column; min-height:0; }
-  #quota-panel h2 { font-size:3.9vh; margin-bottom:1.2vh; }
+  #quota-panel h2 { font-size:3.9vh; margin-bottom:.8vh; }
   #dev-panel h2 .sub { font-size:2.7vh; }
   #devlines { font-size:4vh; line-height:1.55; color:#f0fbff; }
   #dev-panel #refresh-btn { font-size:2.9vh; }
@@ -124,20 +124,20 @@
   #dev-dots i.on { background:#41d9ee; }
   #dev-dots i.warn { background:#eeb041; }
   #dev-dots i.bad { background:#ee4141; }
-  .q-item { display:flex; flex-direction:column; gap:.5vh; }
-  .q-item + .q-item { margin-top:2vh; }
-  .q-head { display:flex; justify-content:space-between; align-items:baseline; white-space:nowrap; font-size:3.4vh; line-height:1.2; }
-  .q-name { font-weight:600; color:#aee9f9; }
+  .q-item { display:flex; flex-direction:column; gap:.35vh; }
+  .q-item + .q-item { margin-top:1.1vh; }
+  .q-head { display:flex; justify-content:space-between; align-items:baseline; white-space:nowrap; font-size:3.05vh; line-height:1.2; }
+  .q-name { font-weight:600; color:#5ee7fa; }
   .q-main { font-weight:700; font-variant-numeric:tabular-nums; }
   .q-main.warn { color:#eeb041; }
   .q-main.bad { color:#ee4141; }
-  .q-sub { opacity:.65; font-size:2.8vh; font-weight:400; }
-  .q-note { font-size:2.8vh; opacity:.65; font-weight:400; margin-left:1.2vw; color:#eafcff; }
+  .q-sub { opacity:.65; font-size:2.5vh; font-weight:400; }
+  .q-note { font-size:2.5vh; opacity:.65; font-weight:400; margin-left:1.2vw; color:#eafcff; }
   .q-note.warn { color:#eeb041; opacity:1; }
   .q-note.bad { color:#ee4141; opacity:1; }
   .q-meter { display:flex; align-items:center; gap:2.2vw; }
-  .q-meter .bar { flex:1; margin:0; height:1.4vh; }
-  .q-reset { flex-shrink:0; font-size:2.7vh; opacity:.65; min-width:11em; text-align:right; white-space:nowrap; }
+  .q-meter .bar { flex:1; margin:0; height:1.15vh; }
+  .q-reset { flex-shrink:0; font-size:2.45vh; opacity:.65; min-width:11em; text-align:right; white-space:nowrap; }
   .q-pill { background:rgba(238,65,65,.9); color:#fff; border-radius:999px; padding:.05vh 1.1vw; font-size:2.5vh; font-weight:700; margin-left:1vw; }
   #q-bill-pill { background:rgba(238,65,65,.9); color:#fff; border-radius:999px; padding:.05vh 1.1vw; font-size:2.4vh; font-weight:700; margin-left:1vw; }
   .q-item.is-unlinked { opacity:.55; }
@@ -314,6 +314,16 @@
             <div class="q-meter">
               <div class="bar" id="q-sakura-bar"><i style="width:0%"></i></div>
               <span class="q-reset" id="q-sakura-reset"></span>
+            </div>
+          </div>
+          <div class="q-item" id="q-agy">
+            <div class="q-head">
+              <span class="q-name">Antigravity<span class="q-note" id="q-agy-note"></span></span>
+              <span class="q-main" id="q-agy-main">—</span>
+            </div>
+            <div class="q-meter">
+              <div class="bar" id="q-agy-bar"><i style="width:0%"></i></div>
+              <span class="q-reset" id="q-agy-reset"></span>
             </div>
           </div>
         </div>
@@ -575,6 +585,38 @@
       sm.innerHTML = "残 ~" + sLeft.toLocaleString("en-US") + ' <span class="q-sub">/ ' + Number(qs.cap_calls).toLocaleString("en-US") + "回 (" + Math.floor(sPct) + '%)</span>';
     }
     $("q-sakura-reset").textContent = fmtReset(qs.reset_at, false);
+    var qa = q.antigravity || {};
+    var aItem = $("q-agy"), aMain = $("q-agy-main"), aNote = $("q-agy-note"), aBar = $("q-agy-bar");
+    if (qa.status === "ok" && qa.gemini_weekly_left_pct !== null && qa.gemini_weekly_left_pct !== undefined){
+      var gwPct = Math.max(0, Math.min(100, qa.gemini_weekly_left_pct));
+      var aEff = gwPct;
+      aNote.textContent = ""; aNote.className = "q-note";
+      var noteParts = [], noteCls = "";
+      if (qa.gemini_5h_left_pct !== null && qa.gemini_5h_left_pct !== undefined){
+        var fPct = Math.max(0, Math.min(100, qa.gemini_5h_left_pct));
+        noteParts.push("5時間 " + Math.floor(fPct) + "%");
+        if (fPct <= 30) noteCls = qStateCls(fPct);
+        if (fPct < aEff) aEff = fPct;
+      }
+      if (qa.claude_weekly_left_pct !== null && qa.claude_weekly_left_pct !== undefined){
+        var cPct = Math.max(0, Math.min(100, qa.claude_weekly_left_pct));
+        noteParts.push("Claude " + Math.floor(cPct) + "%");
+        if (cPct <= 30) noteCls = qStateCls(cPct);
+      }
+      aNote.textContent = noteParts.join(" ・ ");
+      if (noteCls) aNote.className = "q-note" + noteCls;
+      aBar.className = barClass(aEff);
+      aBar.firstChild.style.width = aEff + "%";
+      aMain.className = "q-main" + qStateCls(gwPct);
+      aMain.textContent = "Gemini 残 " + Math.floor(gwPct) + "%";
+      $("q-agy-reset").textContent = fmtReset(qa.gemini_weekly_reset_at, false);
+      qWorst = (qWorst === null) ? aEff : Math.min(qWorst, aEff);
+    } else {
+      aMain.className = "q-main"; aMain.textContent = "—";
+      aNote.textContent = ""; aNote.className = "q-note";
+      aBar.className = "bar"; aBar.firstChild.style.width = "0%";
+      $("q-agy-reset").textContent = "";
+    }
 
 
 
