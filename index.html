@@ -154,6 +154,8 @@
   #cal td.past { opacity:.38; }
   #cal td.sun { color:#ffb3b3; } #cal td.sat { color:#b3d4f0; }
   #cal td.hol .dnum { color:#ff8f9e; }
+  .cal-dots { display:flex; gap:.45vh; justify-content:center; align-items:center; height:1.15vh; margin-top:.3vh; }
+  .cal-dots i { width:1.15vh; height:1.15vh; border-radius:50%; display:block; }
 
   /* wallpaper 全面背景 (アプリが Drive / 端末内フォルダから配信する画像。無い環境では出ない) */
   #bg { position:fixed; inset:0; z-index:0; overflow:hidden; transition:opacity .45s ease; }
@@ -404,6 +406,16 @@
 
   /* ---------- calendar ---------- */
   var HOLIDAYS = {};
+  var CAL_MINE = {};
+  function applyCalDots(){
+    for (var ds in CAL_MINE){
+      var el = $("cd-" + ds);
+      if (!el) continue;
+      var cols = CAL_MINE[ds] || [], h = "";
+      for (var i=0;i<cols.length;i++) h += '<i style="background:' + cols[i] + '"></i>';
+      el.innerHTML = h;
+    }
+  }
   function fetchHolidays(){
     var y = new Date().getFullYear();
     fetch("https://holidays-jp.github.io/api/v1/" + y + "/date.json")
@@ -425,12 +437,14 @@
       var cls = (d===today) ? "today" : (dow===0 ? "sun" : (dow===6 ? "sat" : ""));
       if (hname) cls = (cls ? cls + " " : "") + "hol";
       if (d < today) cls = (cls ? cls + " " : "") + "past";
-      var inner = '<span class="dnum">' + d + "</span>";
+      var inner = '<span class="dnum">' + d + "</span>" +
+        '<span class="cal-dots" id="cd-' + y + "-" + pad(mo+1) + "-" + pad(d) + '"></span>';
       html += '<td class="' + cls + '">' + inner + "</td>"; cell++;
       if (cell % 7 === 0 && d < days) html += "</tr><tr>";
     }
     html += "</tr></table>";
     $("cal-body").innerHTML = html;
+    applyCalDots();
   }
 
   /* ---------- weather (Kyoto, Open-Meteo) ---------- */
@@ -516,6 +530,7 @@
   function renderMonitor(j){
     if (!j) return;
     $("updated").textContent = fmtDateTime((lastUpdatedAt = j.updated_at || lastUpdatedAt));
+    if (j.cal_mine && j.cal_mine.dates){ CAL_MINE = j.cal_mine.dates; applyCalDots(); }
 
     var mu = j.muse || {};
     if (mu.weekly_remaining_pct !== null && mu.weekly_remaining_pct !== undefined){
