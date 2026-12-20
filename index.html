@@ -87,6 +87,8 @@
   .bar.warn > i { background:linear-gradient(90deg,#b26a18,#eeb041); }
   .bar.bad { color:#ee4141; }
   .bar.bad > i { background:linear-gradient(90deg,#b21818,#ee4141); }
+  #q-colab-bar { display:flex; }
+  #q-colab-bar > b { display:block; height:100%; color:#ee4141; background:linear-gradient(90deg,#b21818,#ee4141); box-shadow:0 0 1.4vh currentColor; }
   .kv { display:flex; justify-content:space-between; font-size:2.45vh; color:#e2f7ff; padding:.35vh 0; }
   .kv > span:first-child { opacity:.62; letter-spacing:.05em; }
   .kv b { color:#fff; font-weight:600; font-variant-numeric:tabular-nums; }
@@ -314,7 +316,7 @@
               <span class="q-main" id="q-colab-main">—</span>
             </div>
             <div class="q-meter">
-              <div class="bar" id="q-colab-bar"><i style="width:0%"></i></div>
+              <div class="bar" id="q-colab-bar"><i style="width:0%"></i><b style="width:0%"></b></div>
               <span class="q-reset" id="q-colab-reset"></span>
             </div>
           </div>
@@ -652,15 +654,16 @@
       var cBar = $("q-colab-bar");
       var riskPct = (qc.next_expiry_amount !== null && qc.next_expiry_amount !== undefined && qc.balance > 0)
         ? Math.max(0, Math.min(100, qc.next_expiry_amount / qc.balance * 100)) : 0;
-      cBar.className = barClass(100 - riskPct);
-      cBar.firstChild.style.width = riskPct + "%";
+      cBar.className = "bar";
+      cBar.firstChild.style.width = (100 - riskPct) + "%";
+      cBar.children[1].style.width = riskPct + "%";
       var cParts = [];
       if (qc.next_expiry_date) cParts.push("失効 " + md(qc.next_expiry_date) + ((qc.next_expiry_amount !== null && qc.next_expiry_amount !== undefined) ? " · 約" + Math.round(qc.next_expiry_amount) + "CU" : ""));
       if (qc.next_grant_date) cParts.push("付与 " + md(qc.next_grant_date));
       $("q-colab-reset").textContent = cParts.join(" ／ ");
     } else {
       cMain.textContent = "—"; cNote.textContent = "";
-      var cBar0 = $("q-colab-bar"); cBar0.className = "bar"; cBar0.firstChild.style.width = "0%";
+      var cBar0 = $("q-colab-bar"); cBar0.className = "bar"; cBar0.firstChild.style.width = "0%"; cBar0.children[1].style.width = "0%";
       $("q-colab-reset").textContent = "";
     }
 
