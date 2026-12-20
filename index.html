@@ -314,6 +314,7 @@
               <span class="q-main" id="q-colab-main">—</span>
             </div>
             <div class="q-meter">
+              <div class="bar" id="q-colab-bar"><i style="width:0%"></i></div>
               <span class="q-reset" id="q-colab-reset"></span>
             </div>
           </div>
@@ -648,12 +649,18 @@
       var md = function(s){ if (!s) return ""; var p = String(s).split("-"); return Number(p[1]) + "/" + Number(p[2]); };
       cMain.textContent = "残 " + Math.round(qc.balance) + " CU";
       cNote.textContent = qc.as_of ? md(qc.as_of) + " 実測" : "";
+      var cBar = $("q-colab-bar");
+      var riskPct = (qc.next_expiry_amount !== null && qc.next_expiry_amount !== undefined && qc.balance > 0)
+        ? Math.max(0, Math.min(100, qc.next_expiry_amount / qc.balance * 100)) : 0;
+      cBar.className = barClass(100 - riskPct);
+      cBar.firstChild.style.width = riskPct + "%";
       var cParts = [];
       if (qc.next_expiry_date) cParts.push("失効 " + md(qc.next_expiry_date) + ((qc.next_expiry_amount !== null && qc.next_expiry_amount !== undefined) ? " · 約" + Math.round(qc.next_expiry_amount) + "CU" : ""));
       if (qc.next_grant_date) cParts.push("付与 " + md(qc.next_grant_date));
       $("q-colab-reset").textContent = cParts.join(" ／ ");
     } else {
       cMain.textContent = "—"; cNote.textContent = "";
+      var cBar0 = $("q-colab-bar"); cBar0.className = "bar"; cBar0.firstChild.style.width = "0%";
       $("q-colab-reset").textContent = "";
     }
 
