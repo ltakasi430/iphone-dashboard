@@ -308,6 +308,15 @@
               <span class="q-reset" id="q-kaggle-reset"></span>
             </div>
           </div>
+          <div class="q-item" id="q-colab">
+            <div class="q-head">
+              <span class="q-name">Colab CU<span class="q-note" id="q-colab-note"></span></span>
+              <span class="q-main" id="q-colab-main">—</span>
+            </div>
+            <div class="q-meter">
+              <span class="q-reset" id="q-colab-reset"></span>
+            </div>
+          </div>
           <div class="q-item" id="q-sakura">
             <div class="q-head">
               <span class="q-name">さくら AI</span>
@@ -633,7 +642,20 @@
       $("q-agy-reset").textContent = "";
     }
 
-
+    var qc = q.colab || {};
+    var cMain = $("q-colab-main"), cNote = $("q-colab-note");
+    if (qc.status === "ok" && qc.balance !== null && qc.balance !== undefined){
+      var md = function(s){ if (!s) return ""; var p = String(s).split("-"); return Number(p[1]) + "/" + Number(p[2]); };
+      cMain.textContent = "残 " + Math.round(qc.balance) + " CU";
+      cNote.textContent = qc.as_of ? md(qc.as_of) + " 実測" : "";
+      var cParts = [];
+      if (qc.next_expiry_date) cParts.push("失効 " + md(qc.next_expiry_date) + ((qc.next_expiry_amount !== null && qc.next_expiry_amount !== undefined) ? " · 約" + Math.round(qc.next_expiry_amount) + "CU" : ""));
+      if (qc.next_grant_date) cParts.push("付与 " + md(qc.next_grant_date));
+      $("q-colab-reset").textContent = cParts.join(" ／ ");
+    } else {
+      cMain.textContent = "—"; cNote.textContent = "";
+      $("q-colab-reset").textContent = "";
+    }
 
     var svc = (j.services || {}).coneco || {};
     var ddot = $("dev-dot");
