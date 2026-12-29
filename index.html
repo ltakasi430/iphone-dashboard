@@ -593,7 +593,6 @@
         var fPct = Math.max(0, Math.min(100, qa.gemini_5h_left_pct));
         noteParts.push("5時間 " + Math.floor(fPct) + "%");
         if (fPct <= 30) noteCls = qStateCls(fPct);
-        if (fPct < aEff) aEff = fPct;
       }
       if (qa.claude_weekly_left_pct !== null && qa.claude_weekly_left_pct !== undefined){
         var cPct = Math.max(0, Math.min(100, qa.claude_weekly_left_pct));
