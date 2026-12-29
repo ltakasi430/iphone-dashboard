@@ -95,37 +95,13 @@
   .kv .pace { color:#a9cfdb; font-size:2.1vh; margin-left:.7em; }
   .na { color:#93aeba; }
 
-  #refresh-btn { display:block; width:100%; margin-top:1vh; padding:.9vh 0 .2vh; background:none; border:none; border-top:1px solid rgba(94,231,250,.22); font-size:2.1vh; font-weight:400; letter-spacing:.34em; text-indent:.34em; color:#8fd8e8; cursor:pointer; text-align:center; transition:color .25s; } #refresh-btn::before { content:"⟳"; margin-right:.55em; font-size:2.3vh; color:#5ee7fa; } #refresh-btn:hover { color:#eafcff; } #refresh-btn:disabled { opacity:.5; cursor:wait; } #refresh-status { min-height:2.2vh; margin-top:.3vh; font-size:1.9vh; color:#ffb3b3; text-align:center; } .qrow { display:flex; align-items:center; gap:.8vw; padding:.45vh 0; font-size:2.45vh; }
+  .qrow { display:flex; align-items:center; gap:.8vw; padding:.45vh 0; font-size:2.45vh; }
   .qrow .name { flex:0 0 34%; color:#e2f7ff; }
   .qrow .bar { flex:1; margin:0; }
   .qrow .val { flex:0 0 18%; text-align:right; color:#fff; font-variant-numeric:tabular-nums; }
 
-  .dot { display:inline-block; width:1.5vh; height:1.5vh; border-radius:50%; background:#5a6d75; vertical-align:middle; }
-  .dot.ok { background:#39e08c; box-shadow:0 0 8px rgba(57,224,140,.8); }
-  .dot.warn { background:#eeb041; box-shadow:0 0 8px rgba(238,176,65,.8); animation:dotpulse-a 1.6s ease-out infinite; }
-  .dot.error { background:#ee4141; box-shadow:0 0 8px rgba(238,65,65,.8); animation:dotpulse-r 1.6s ease-out infinite; }
-  @keyframes dotpulse-a { 0% { box-shadow:0 0 0 0 rgba(238,176,65,.5); } 100% { box-shadow:0 0 0 1.7vh rgba(238,176,65,0); } }
-  @keyframes dotpulse-r { 0% { box-shadow:0 0 0 0 rgba(238,65,65,.5); } 100% { box-shadow:0 0 0 1.7vh rgba(238,65,65,0); } }
-  #dev-panel { padding:1.2vh 1.2vw; flex:1; display:flex; flex-direction:column; min-height:0; }
-  #dev-panel h2 { font-size:3.9vh; }
-  #devlines { overflow:hidden; }
   #quota-panel { padding:1.2vh 1.2vw; flex:1; display:flex; flex-direction:column; min-height:0; }
   #quota-panel h2 { font-size:3.9vh; margin-bottom:.8vh; }
-  #dev-panel h2 .sub { font-size:2.7vh; }
-  #devlines { font-size:4vh; line-height:1.55; color:#f0fbff; }
-  #dev-panel #refresh-btn { font-size:2.9vh; }
-  #refresh-btn { margin-top:auto; }
-  #devlines div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #devdetail { font-size:3.5vh; color:#c4ecf7; margin-bottom:.5vh; }
-  /* 開発状況パネルの2ページ目 (利用枠)。横スワイプで切り替え */
-  #dev-panel .devpage { flex:1; min-height:0; display:flex; flex-direction:column; }
-  #dev-panel .devpage[hidden] { display:none; }
-  #devpage-quotas { overflow-y:auto; }
-  #dev-dots { display:flex; gap:1.6vw; justify-content:center; padding-top:.9vh; }
-  #dev-dots i { width:1.3vh; height:1.3vh; border-radius:50%; background:rgba(148,197,214,.3); }
-  #dev-dots i.on { background:#41d9ee; }
-  #dev-dots i.warn { background:#eeb041; }
-  #dev-dots i.bad { background:#ee4141; }
   .q-item { display:flex; flex-direction:column; gap:.35vh; }
   .q-item + .q-item { margin-top:1.1vh; }
   .q-head { display:flex; justify-content:space-between; align-items:baseline; white-space:nowrap; font-size:3.05vh; line-height:1.2; }
@@ -195,7 +171,8 @@
   /* コロンをふわっと */
   body.fx-colon #clock .colon { transition:opacity .45s ease; }
   body.fx-colon #clock .colon.off { opacity:.3; }
-  #aiwrap { display:flex; flex-direction:column; gap:1.5vh; }
+  #aiwrap { display:flex; flex-direction:column; gap:1.5vh; flex:1; }
+  #claude-panel { flex:1; }
   /* 設定シート (長押しで開く) */
   #fx-sheet {
     position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:60;
@@ -272,13 +249,6 @@
 
       </div>
 
-      <div class="panel" id="dev-panel">
-        <h2>開発状況 <span class="dot" id="dev-dot"></span><span class="sub" id="dev-sub"></span></h2>
-        <div id="devdetail">未接続</div>
-        <div id="devlines"></div>
-        <button id="refresh-btn" type="button">最新に更新</button>
-        <div id="refresh-status" role="status" aria-live="polite"></div>
-      </div>
     </div>
 
     <div id="right">
@@ -667,25 +637,9 @@
       $("q-colab-reset").textContent = "";
     }
 
-    var svc = (j.services || {}).coneco || {};
-    var ddot = $("dev-dot");
-    if (ddot) ddot.className = "dot" + (svc.status === "ok" ? " ok" : (svc.status === "warn" ? " warn" : (svc.status === "error" ? " error" : "")));
-    var dsub = $("dev-sub");
-    if (dsub) dsub.textContent = svc.status === "ok" ? "稼働中" : (svc.status === "warn" ? "要確認" : (svc.status === "error" ? "異常" : ""));
-    var ddet = $("devdetail");
-    if (ddet) ddet.textContent = svc.detail || "未接続";
-    var dlines = $("devlines");
-    if (dlines) {
-      dlines.innerHTML = "";
-      (svc.lines || []).forEach(function(line){
-        var d = document.createElement("div");
-        d.textContent = line;
-        dlines.appendChild(d);
-      });
-    }
   }
 
-  var MONITOR_URL = "https://pocketdesk-monitor.hasse430.workers.dev/monitor.json"; var REFRESH_URL = "https://pocketdesk-monitor.hasse430.workers.dev/refresh"; var lastUpdatedAt = null; var refreshing = false; var REFRESH_TIMEOUT_MS = 90000; var REFRESH_POLL_MS = 5000;
+  var MONITOR_URL = "https://pocketdesk-monitor.hasse430.workers.dev/monitor.json"; var lastUpdatedAt = null;
   function fetchMonitor(){
     fetch(MONITOR_URL + "?t=" + Date.now()).then(function(r){
       if (!r.ok) throw new Error("not ok");
@@ -902,7 +856,7 @@
   document.addEventListener("touchend", cancelPress);
   document.addEventListener("touchmove", cancelPress, {passive:true});
 
-  /* ---------- start ---------- */ function isNewerUpdatedAt(v, before) { if(!v) return false; if(!before) return true; var a = Date.parse(v), b = Date.parse(before); if(!isNaN(a) && !isNaN(b)) return a > b; return v > before; } function requestRefresh() { if(refreshing) return; var btn = $("refresh-btn"), status = $("refresh-status"); if(!btn) return; refreshing = true; btn.disabled = true; btn.textContent = "更新中…"; if(status) status.textContent = ""; var before = lastUpdatedAt, startedAt = Date.now(); function finish(ok) { if(!ok && status) status.textContent = "更新できませんでした"; refreshing = false; btn.disabled = false; btn.textContent = "最新に更新"; } function poll() { fetchMonitor(); setTimeout(function() { if(isNewerUpdatedAt(lastUpdatedAt, before)) { finish(true); return; } if(Date.now() - startedAt >= REFRESH_TIMEOUT_MS) { finish(false); return; } poll(); }, REFRESH_POLL_MS); } fetch(REFRESH_URL, {method: "POST"}).then(function(r) { if(!r.ok) throw new Error("refresh failed"); poll(); }).catch(function() { if(status) status.textContent = "更新できませんでした"; refreshing = false; btn.disabled = false; btn.textContent = "最新に更新"; }); } $("refresh-btn").addEventListener("click", requestRefresh);
+  /* ---------- start ---------- */
   tickClock(); updateAnalog(); buildCal(); fetchHolidays(); fetchWeather(); fetchMonitor(); initWallpaper(); initBattery();
   var wpTimer = null;
   function wpRestartTimer(){
