@@ -100,7 +100,23 @@
   .qrow .bar { flex:1; margin:0; }
   .qrow .val { flex:0 0 18%; text-align:right; color:#fff; font-variant-numeric:tabular-nums; }
 
-  #quota-panel { padding:1.2vh 1.2vw; flex:1; display:flex; flex-direction:column; min-height:0; }
+  #quota-panel { padding:1.2vh 1.2vw; flex:1; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+  #quota-panel > div { display:flex; flex-direction:column; min-height:0; height:100%; }
+  /* 6週間分の月など右列が窮屈なとき、残り高さに応じて行間を自動で詰める (下端クリップ防止) */
+  .q-stack { justify-content:flex-start; }
+  /* レイアウトが窮屈なときだけ JS が fit-tight を付け、間隔を詰める */
+  .fit-tight .q-item + .q-item { margin-top:.55vh; }
+  .fit-tight .q-head { font-size:2.85vh; }
+  .fit-tight .q-sub, .fit-tight .q-note { font-size:2.3vh; }
+  .fit-tight .q-reset { font-size:2.3vh; }
+  .fit-tight .q-item { gap:.2vh; }
+  /* さらに窮屈なときの二段目 (6週間月+将来の行追加に備えた保険) */
+  .fit-tighter .q-item + .q-item { margin-top:.3vh; }
+  .fit-tighter .q-head { font-size:2.6vh; }
+  .fit-tighter .q-sub, .fit-tighter .q-note { font-size:2.1vh; }
+  .fit-tighter .q-reset { font-size:2.15vh; }
+  .fit-tighter .q-item { gap:.15vh; }
+  .fit-tighter .q-meter .bar { height:.95vh; }
   #quota-panel h2 { font-size:3.9vh; margin-bottom:.8vh; }
   .q-item { display:flex; flex-direction:column; gap:.35vh; }
   .q-item + .q-item { margin-top:1.1vh; }
@@ -127,6 +143,13 @@
   #cal th { color:#5ee7fa; font-weight:600; padding:.65vh 0; }
   #cal td { color:#e6f8ff; padding:.72vh 0; font-variant-numeric:tabular-nums; vertical-align:top; }
   #cal .dnum { display:inline-flex; align-items:center; justify-content:center; min-width:5vh; height:5vh; border-radius:50%; }
+  /* 6週間かかる月は行を少し詰めて、利用枠パネルが画面下端ではみ出さないようにする */
+  #cal.weeks6 table { font-size:2.65vh; }
+  #cal.weeks6 th { padding:.4vh 0; }
+  #cal.weeks6 td { padding:.38vh 0; }
+  #cal.weeks6 .dnum { min-width:4.2vh; height:4.2vh; }
+  #cal.weeks6 .cal-dots { height:.95vh; margin-top:.2vh; }
+  #cal.weeks6 .cal-dots i { width:.95vh; height:.95vh; }
   #cal td.today .dnum { background:rgba(65,217,238,.52); color:#fff; font-weight:700; box-shadow:0 0 12px rgba(65,217,238,.5), inset 0 0 0 1.5px rgba(160,240,255,.75); }
   #cal td.dim { color:#55707b; }
   #cal td.past { opacity:.38; }
@@ -258,7 +281,7 @@
       </div>
 
       <div class="panel" id="quota-panel">
-        <div>
+        <div class="q-stack" id="q-stack">
           <div class="q-item" id="q-modal">
             <div class="q-head">
               <span class="q-name">Modal<span class="q-pill" id="q-modal-pill" hidden></span></span>
@@ -427,7 +450,27 @@
     }
     html += "</tr></table>";
     $("cal-body").innerHTML = html;
+    /* 6週間かかる月は圧縮クラスを付ける (画面下端のはみ出し防止) */
+    var weeks = Math.ceil((first + days) / 7);
+    $("cal").classList.toggle("weeks6", weeks >= 6);
     applyCalDots();
+    fitRightColumn();
+  }
+  /* 右列 (カレンダー+利用枠+フッター) が画面に収まるよう、
+     利用枠スタックがパネル内に収まる範囲で間隔を詰める。収まれば元の間隔に戻す。 */
+  function fitRightColumn(){
+    var panel = $("quota-panel"), stack = $("q-stack");
+    if (!panel || !stack) return;
+    panel.classList.remove("fit-tight", "fit-tighter");
+    stack.style.justifyContent = "flex-start";
+    var avail = stack.clientHeight;
+    if (!avail) return;
+    if (stack.scrollHeight <= avail + 2) return;
+    panel.classList.add("fit-tight");
+    if (stack.scrollHeight <= avail + 2) return;
+    panel.classList.add("fit-tighter");
+    /* 二段目でも収まらなければこの状態で止める (パネルの overflow:hidden が
+       フッター側へのはみ出しを防ぐ。6週間月の圧縮と合わせ通常は一段目で収まる) */
   }
 
   /* ---------- weather (Kyoto, Open-Meteo) ---------- */
@@ -637,7 +680,7 @@
       var cBar0 = $("q-colab-bar"); cBar0.className = "bar"; cBar0.firstChild.style.width = "0%"; cBar0.children[1].style.width = "0%";
       $("q-colab-reset").textContent = "";
     }
-
+    fitRightColumn();
   }
 
   var MONITOR_URL = "https://pocketdesk-monitor.hasse430.workers.dev/monitor.json"; var lastUpdatedAt = null;
@@ -875,6 +918,7 @@
   scheduleClock();
   setInterval(updateAnalog, 100);
   setInterval(buildCal, 60000);
+  window.addEventListener("resize", fitRightColumn);
   setInterval(fetchHolidays, 24 * 60 * 60 * 1000);
   setInterval(fetchWeather, 15 * 60 * 1000);
   setInterval(fetchMonitor, 5 * 60 * 1000);
