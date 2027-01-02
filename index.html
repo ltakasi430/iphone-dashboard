@@ -194,8 +194,23 @@
   /* コロンをふわっと */
   body.fx-colon #clock .colon { transition:opacity .45s ease; }
   body.fx-colon #clock .colon.off { opacity:.3; }
-  #aiwrap { display:flex; flex-direction:column; gap:1.5vh; flex:1; }
-  #claude-panel { flex:1; }
+  #aiwrap { display:flex; flex-direction:column; gap:1.5vh; flex:1; min-height:0; }
+  /* 左下は Muse / OpenCode Go / Antigravity の3枚。高さを中身で決め、余りは Muse 側が吸収する */
+  #claude-panel { flex:1 1 auto; min-height:0; overflow:hidden; }
+  #go-panel { flex:none; }
+  #agy-panel { flex:none; }
+  /* 左パネル内の行は横にはみ出さない: 注記だけを省略し、数値・バーは潰さない */
+  #agy-panel .q-head { flex-wrap:nowrap; }
+  #agy-panel .q-name { flex:0 1 auto; min-width:0; display:flex; align-items:baseline; }
+  #agy-panel .q-note { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; flex:0 1 auto; }
+  #agy-panel .q-main { flex:none; white-space:nowrap; margin-left:.5em; }
+  #agy-panel .q-meter { min-width:0; }
+  #agy-panel .q-meter .bar { min-width:0; }
+  #agy-panel .q-meter .q-reset { min-width:0; flex:none; }
+  .fit-left .q-item + .q-item { margin-top:.55vh; }
+  .fit-left .q-head { font-size:2.85vh; }
+  .fit-left .q-sub, .fit-left .q-note { font-size:2.3vh; }
+  .fit-left .q-reset { font-size:2.3vh; }
   /* 設定シート (長押しで開く) */
   #fx-sheet {
     position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:60;
@@ -270,6 +285,27 @@
         <div class="kv"><span>リセット</span><span><b id="claude-reset">—</b><span class="pace" id="claude-pace"></span></span></div>
       </div>
 
+      <div class="panel" id="go-panel">
+        <h2>OpenCode Go <span class="sub" id="go-plan"></span></h2>
+        <div class="qrow"><span class="name">週間枠</span><div class="bar" id="go-weekly-bar"><i style="width:0%"></i></div><span class="val" id="go-weekly-val">—</span></div>
+        <div class="kv"><span>リセット</span><span><b id="go-weekly-reset">—</b></span></div>
+        <div class="qrow"><span class="name">月間枠</span><div class="bar" id="go-monthly-bar"><i style="width:0%"></i></div><span class="val" id="go-monthly-val">—</span></div>
+        <div class="kv"><span>リセット</span><span><b id="go-monthly-reset">—</b></span></div>
+      </div>
+
+      <div class="panel" id="agy-panel">
+        <div class="q-item" id="q-agy">
+          <div class="q-head">
+            <span class="q-name">Antigravity<span class="q-note" id="q-agy-note"></span></span>
+            <span class="q-main" id="q-agy-main">—</span>
+          </div>
+          <div class="q-meter">
+            <div class="bar" id="q-agy-bar"><i style="width:0%"></i></div>
+            <span class="q-reset" id="q-agy-reset"></span>
+          </div>
+        </div>
+      </div>
+
       </div>
 
     </div>
@@ -323,16 +359,7 @@
               <span class="q-reset" id="q-sakura-reset"></span>
             </div>
           </div>
-          <div class="q-item" id="q-agy">
-            <div class="q-head">
-              <span class="q-name">Antigravity<span class="q-note" id="q-agy-note"></span></span>
-              <span class="q-main" id="q-agy-main">—</span>
-            </div>
-            <div class="q-meter">
-              <div class="bar" id="q-agy-bar"><i style="width:0%"></i></div>
-              <span class="q-reset" id="q-agy-reset"></span>
-            </div>
-          </div>
+          <!-- Antigravity は左下パネル (#agy-panel / #q-agy) に移動済み。右側スタックには置かない -->
         </div>
       </div>
 
@@ -472,6 +499,27 @@
     /* 二段目でも収まらなければこの状態で止める (パネルの overflow:hidden が
        フッター側へのはみ出しを防ぐ。6週間月の圧縮と合わせ通常は一段目で収まる) */
   }
+  /* 左列 (時計+Muse/OpenCode Go/Antigravity) が画面に収まるよう、
+     下2パネルの間隔・文字を必要時のみ詰める。通常時はクラスなしで従来サイズ。 */
+  function fitLeftColumn(){
+    var wrap = $("aiwrap");
+    if (!wrap) return;
+    wrap.classList.remove("fit-left");
+    /* パネルが潰れた状態では中身が測れないため、まず最小高さを外して計測する */
+    ["claude-panel","go-panel","agy-panel"].forEach(function(id){
+      var p = $(id); if (p) p.style.minHeight = "";
+    });
+    /* 計測用の強制リフロー */
+    void wrap.offsetHeight;
+    var over = wrap.scrollHeight - wrap.clientHeight;
+    if (over > 2){
+      wrap.classList.add("fit-left");
+      wrap.style.minHeight = Math.max(0, wrap.scrollHeight - over) + "px";
+      /* Muse パネルが余りを吸収するので通常はこれで収まる */
+    } else {
+      wrap.style.minHeight = "";
+    }
+  }
 
   /* ---------- weather (Kyoto, Open-Meteo) ---------- */
   var WDESC = {0:"快晴",1:"晴れ",2:"一部曇り",3:"曇り",45:"霧",48:"霧",51:"小雨",53:"小雨",55:"小雨",61:"雨",63:"雨",65:"大雨",71:"雪",73:"雪",75:"大雪",80:"にわか雨",81:"にわか雨",82:"激しいにわか雨",95:"雷雨"};
@@ -567,6 +615,32 @@
     if (mu.plan) $("claude-plan").textContent = mu.plan;
     $("claude-reset").textContent = fmtDateTime(mu.weekly_reset_at);
     $("claude-pace").textContent = paceText(mu.weekly_remaining_pct, mu.weekly_reset_at);
+
+    /* OpenCode Go (quotas.opencode_go): 公式 usage API の percent は「使用率」なので残量は 100-percent。
+       コレクターが未対応の間は未取得表示のまま (数値は捏造しない)。
+       対応形: {weekly_used_pct, monthly_used_pct, weekly_reset_at, monthly_reset_at, plan?}
+       残量形 {weekly_remaining_pct, monthly_remaining_pct} も受ける。 */
+    function goMeter(barId, valId, resetId, usedPct, remainPct, resetAt){
+      var bar = $(barId), val = $(valId);
+      var left = null;
+      if (remainPct !== null && remainPct !== undefined) left = Math.max(0, Math.min(100, Number(remainPct)));
+      else if (usedPct !== null && usedPct !== undefined) left = Math.max(0, Math.min(100, 100 - Number(usedPct)));
+      if (left !== null){
+        bar.className = barClass(left);
+        bar.firstChild.style.width = left + "%";
+        val.textContent = "残 " + Math.floor(left) + "%";
+      } else {
+        bar.className = "bar"; bar.firstChild.style.width = "0%";
+        val.innerHTML = '<span class="na">未取得</span>';
+      }
+      $(resetId).textContent = fmtDateTime(resetAt);
+    }
+    var og = (j.quotas && j.quotas.opencode_go) || j.opencode_go || {};
+    goMeter("go-weekly-bar", "go-weekly-val", "go-weekly-reset",
+      og.weekly_used_pct, og.weekly_remaining_pct, og.weekly_reset_at);
+    goMeter("go-monthly-bar", "go-monthly-val", "go-monthly-reset",
+      og.monthly_used_pct, og.monthly_remaining_pct, og.monthly_reset_at);
+    if (og.plan) $("go-plan").textContent = og.plan;
 
     var q = j.quotas || {};
     var qWorst = null;
@@ -681,6 +755,7 @@
       $("q-colab-reset").textContent = "";
     }
     fitRightColumn();
+    fitLeftColumn();
   }
 
   var MONITOR_URL = "https://pocketdesk-monitor.hasse430.workers.dev/monitor.json"; var lastUpdatedAt = null;
@@ -918,7 +993,7 @@
   scheduleClock();
   setInterval(updateAnalog, 100);
   setInterval(buildCal, 60000);
-  window.addEventListener("resize", fitRightColumn);
+  window.addEventListener("resize", function(){ fitRightColumn(); fitLeftColumn(); });
   setInterval(fetchHolidays, 24 * 60 * 60 * 1000);
   setInterval(fetchWeather, 15 * 60 * 1000);
   setInterval(fetchMonitor, 5 * 60 * 1000);
